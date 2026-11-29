@@ -72,7 +72,16 @@ class HopalListTile extends StatelessWidget {
                             children: [
                               Row(
                                 children: [
-                                  Expanded(child: title),
+                                  Expanded(
+                                    child: DefaultTextStyle.merge(
+                                      style: TextStyle(
+                                        color: AppTheme.textPrimary,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                      child: title,
+                                    ),
+                                  ),
                                   if (statusBadge != null) ...[
                                     const SizedBox(width: AppTheme.spacing8),
                                     statusBadge!,
@@ -81,7 +90,13 @@ class HopalListTile extends StatelessWidget {
                               ),
                               if (subtitle != null) ...[
                                 const SizedBox(height: AppTheme.spacing4),
-                                subtitle!,
+                                DefaultTextStyle.merge(
+                                  style: TextStyle(
+                                    color: AppTheme.textSecondary,
+                                    fontSize: 13,
+                                  ),
+                                  child: subtitle!,
+                                ),
                               ],
                             ],
                           ),

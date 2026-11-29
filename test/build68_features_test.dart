@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chopel_app/core/services/battalion_staff_service.dart';
@@ -13,6 +14,7 @@ import 'package:chopel_app/features/medical_cases/widgets/inventory_dispense_she
 import 'package:chopel_app/models/equipment.dart';
 import 'package:chopel_app/models/medical_case.dart';
 import 'package:chopel_app/models/soldier.dart';
+import 'package:chopel_app/theme/app_theme.dart';
 
 void main() {
   group('BattalionStaffService - Rotating Matab & Hogad Staff', () {
@@ -458,6 +460,22 @@ void main() {
       expect(item.stationName, 'דוד סיור 1');
       expect(item.isCompanyBox, isFalse);
       expect(item.isAnyMedicVest, isFalse);
+    });
+
+    test('AppTheme switches cleanly between Light Mode and Dark Mode without palette cross-contamination', () {
+      AppTheme.setDarkMode();
+      expect(AppTheme.isLight, isFalse);
+      expect(AppTheme.backgroundPrimary, const Color(0xFF0D1210));
+
+      AppTheme.setLightMode();
+      expect(AppTheme.isLight, isTrue);
+      expect(AppTheme.backgroundPrimary, const Color(0xFFF4F6F5));
+      expect(AppTheme.backgroundSecondary, const Color(0xFFFFFFFF));
+      expect(AppTheme.textPrimary, const Color(0xFF111827));
+
+      // Reset to dark mode after test
+      AppTheme.setDarkMode();
+      expect(AppTheme.isLight, isFalse);
     });
   });
 }

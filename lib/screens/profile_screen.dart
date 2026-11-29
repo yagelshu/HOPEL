@@ -904,6 +904,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         final displayPhone = auth.effectiveUserPhone;
 
         return Scaffold(
+          key: ValueKey('profile_theme_$isDarkMode'),
           backgroundColor: AppTheme.backgroundPrimary,
           body: CustomScrollView(
             slivers: [

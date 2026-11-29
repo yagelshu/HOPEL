@@ -52,6 +52,15 @@ void main() async {
     await DatabaseService().database;
     await DraftService.init();
 
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool('isLightMode') == true) {
+        AppTheme.setLightMode();
+      } else {
+        AppTheme.setDarkMode();
+      }
+    } catch (_) {}
+
     runApp(const ProviderScope(child: HopalApp()));
   } catch (e, stackTrace) {
     runApp(MaterialApp(

@@ -7,30 +7,30 @@ class ThemeNotifier extends Notifier<ThemeMode> {
   @override
   ThemeMode build() {
     _loadTheme();
-    return ThemeMode.dark; // default until loaded
+    return AppTheme.isLight ? ThemeMode.light : ThemeMode.dark;
   }
 
   Future<void> _loadTheme() async {
     final prefs = await SharedPreferences.getInstance();
     final isLight = prefs.getBool('isLightMode') ?? false;
     if (isLight) {
-      state = ThemeMode.light;
       AppTheme.setLightMode();
+      state = ThemeMode.light;
     } else {
-      state = ThemeMode.dark;
       AppTheme.setDarkMode();
+      state = ThemeMode.dark;
     }
   }
 
   Future<void> toggleTheme() async {
     final prefs = await SharedPreferences.getInstance();
     if (state == ThemeMode.dark) {
-      state = ThemeMode.light;
       AppTheme.setLightMode();
+      state = ThemeMode.light;
       await prefs.setBool('isLightMode', true);
     } else {
-      state = ThemeMode.dark;
       AppTheme.setDarkMode();
+      state = ThemeMode.dark;
       await prefs.setBool('isLightMode', false);
     }
   }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:chopel_app/core/auth/auth_service.dart';
 import 'package:chopel_app/theme/app_theme.dart';
+import 'package:chopel_app/theme/theme_provider.dart';
 import 'package:chopel_app/features/dashboard/dashboard_screen.dart';
 import 'package:chopel_app/features/dashboard/providers.dart';
 import 'package:chopel_app/features/medical_cases/medical_cases_list_screen.dart';
@@ -36,24 +37,26 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
     }
   }
 
-  Widget _buildTab(int index) {
+  Widget _buildTab(int index, ThemeMode themeMode) {
     if (!_visitedTabs.contains(index)) {
       return const SizedBox.shrink();
     }
+    final key = ValueKey('tab_${index}_${themeMode.name}');
     switch (index) {
       case 0:
         return DashboardScreen(
+          key: key,
           animateEntrance: widget.animateEntrance,
           onSwitchTab: _switchTab,
         );
       case 1:
-        return const MedicalCasesListScreen();
+        return MedicalCasesListScreen(key: key);
       case 2:
-        return const SoldiersManagementScreen(isEmbeddedTab: true);
+        return SoldiersManagementScreen(key: key, isEmbeddedTab: true);
       case 3:
-        return const EquipmentListScreen();
+        return EquipmentListScreen(key: key);
       case 4:
-        return const LearningCenterScreen();
+        return LearningCenterScreen(key: key);
       default:
         return const SizedBox.shrink();
     }
@@ -61,6 +64,7 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final themeMode = ref.watch(themeProvider);
     final metricsAsync = ref.watch(dashboardMetricsProvider);
     final casesAsync = ref.watch(medicalCasesProvider);
 
@@ -143,14 +147,14 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                   ),
                 Expanded(
                   child: IndexedStack(
-                    key: ValueKey('tabs_${showPreviewBanner}_$revision'),
+                    key: ValueKey('tabs_${showPreviewBanner}_${revision}_${themeMode.name}'),
                     index: _currentIndex,
                     children: [
-                      _buildTab(0),
-                      _buildTab(1),
-                      _buildTab(2),
-                      _buildTab(3),
-                      _buildTab(4),
+                      _buildTab(0, themeMode),
+                      _buildTab(1, themeMode),
+                      _buildTab(2, themeMode),
+                      _buildTab(3, themeMode),
+                      _buildTab(4, themeMode),
                     ],
                   ),
                 ),
@@ -166,12 +170,12 @@ class _MainLayoutScreenState extends ConsumerState<MainLayoutScreen> {
                     child: Container(
                       height: 64,
                       decoration: BoxDecoration(
-                        color: AppTheme.backgroundSecondary.withValues(alpha: 0.85),
+                        color: AppTheme.backgroundSecondary.withValues(alpha: AppTheme.isLight ? 0.94 : 0.85),
                         borderRadius: AppTheme.radiusPill,
                         border: Border.all(color: AppTheme.borderSubtle),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.4),
+                            color: Colors.black.withValues(alpha: AppTheme.isLight ? 0.12 : 0.4),
                             blurRadius: 20,
                             offset: const Offset(0, 8),
                           ),
