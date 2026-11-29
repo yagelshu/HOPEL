@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>חופ"ל (HOPAL) – מערכת ניהול רפואת פלוגה במילואים</title>
+  <meta name="description" content="מערכת מבצעית לניהול רפואת פלוגה במילואים: כשירות וסטים וארגז חופ״ל, תיק רפואי אישי וחסימת רגישויות, מסדר מט״ב יומי וריענון מקצועי לחובשים.">
+  <meta property="og:title" content="חופ״ל (HOPAL) – מערכת ניהול רפואת פלוגה במילואים">
+  <meta property="og:description" content="שליטה מלאה בציוד ובווסטים, תיק רפואי אישי לכל לוחם, מסדר מט״ב חכם לוואטסאפ ומרכז ידע לחובשים.">
+  <meta property="og:image" content="https://yagelshu.github.io/HOPEL/icons/app_icon.png">
+  <meta property="og:url" content="https://yagelshu.github.io/HOPEL/promo.html">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/png" href="icons/app_icon.png">
+  <link rel="apple-touch-icon" href="icons/app_icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0D1210;
+      --bg-secondary: #141C18;
+      --bg-tertiary: #1A241F;
+      --primary-green: #22A947;
+      --primary-dark: #244033;
+      --amber: #FF9F0A;
+      --red: #FF453A;
+      --blue: #0A84FF;
+      --text-primary: #F2F2F2;
+      --text-secondary: #A1A1AA;
+      --border: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Heebo', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.55;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(circle at 85% 10%, rgba(34, 169, 71, 0.16), transparent 38%),
+        radial-gradient(circle at 15% 50%, rgba(10, 132, 255, 0.09), transparent 40%);
+    }
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 24px 18px 80px;
+    }
+    /* Top Badge & Hero */
+    .hero {
+      text-align: center;
+      padding: 28px 16px 32px;
+      border-radius: 24px;
+      background: linear-gradient(180deg, rgba(20, 28, 24, 0.95) 0%, rgba(13, 18, 16, 0.98) 100%);
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      position: relative;
+      overflow: hidden;
+    }
+    .logo-wrap {
+      width: 104px;
+      height: 104px;
+      margin: 0 auto 16px;
+      border-radius: 24px;
+      padding: 4px;
+      background: linear-gradient(135deg, var(--primary-green), #0A84FF);
+      box-shadow: 0 10px 30px rgba(34, 169, 71, 0.32);
+    }
+    .logo-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 20px;
+      display: block;
+      background: var(--bg-secondary);
+    }
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(34, 169, 71, 0.15);
+      color: #4ADE80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(28px, 6vw, 42px);
+      font-weight: 900;
+      letter-spacing: -0.5px;
+      margin-bottom: 10px;
+      line-height: 1.18;
+    }
+    h1 span {
+      color: #4ADE80;
+    }
+    .hero-sub {
+      max-width: 620px;
+      margin: 0 auto 24px;
+      color: var(--text-secondary);
+      font-size: clamp(15px, 3.6vw, 18px);
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 24px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 16px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      border: none;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: linear-gradient(135deg, #22A947, #166E43);
+      color: #FFFFFF;
+      box-shadow: 0 8px 24px rgba(34, 169, 71, 0.35);
+    }
+    .btn-secondary {
+      background: var(--bg-tertiary);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    /* Role Switcher */
+    .section-title {
+      font-size: 22px;
+      font-weight: 800;
+      margin: 36px 0 14px;
+      text-align: center;
+    }
+    .role-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-secondary);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+    .role-tab {
+      flex: 1;
+      text-align: center;
+      padding: 11px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      font-family: inherit;
+      transition: all 0.2s ease;
+    }
+    .role-tab.active {
+      background: var(--primary-dark);
+      color: #4ADE80;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+    }
+    .role-panel {
+      display: none;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .role-panel.active { display: block; }
+    .steps-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      background: var(--bg-tertiary);
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+    .step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(34, 169, 71, 0.2);
+      color: #4ADE80;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Feature Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      transition: border-color 0.2s ease;
+    }
+    .card:hover { border-color: rgba(74, 222, 128, 0.4); }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-bottom: 12px;
+    }
+    .card h3 {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .card p {
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* Live Interactive Demo Preview Banner */
+    .demo-box {
+      margin-top: 28px;
+      background: linear-gradient(135deg, rgba(36, 64, 51, 0.45), rgba(20, 28, 24, 0.95));
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .demo-alert {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 69, 58, 0.14);
+      border: 1px solid rgba(255, 69, 58, 0.45);
+      color: #FF6B63;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 12px;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      color: var(--text-secondary);
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <section class="hero">
+      <div class="logo-wrap">
+        <img src="icons/app_icon.png" alt="לוגו אפליקציית חופ״ל" onerror="this.src='icons/Icon-192.png'">
+      </div>
+      <div class="pill-tag">🩺 נבנה ע"י חופ"ל – עבור פלוגות מילואים בתעסוקה</div>
+      <h1>אפליקציית <span>חופ"ל (HOPAL)</span></h1>
+      <p class="hero-sub">
+        כל רפואת הפלוגה במקום אחד: כשירות וסטים, ארגז חופ"ל ורכבים עם תמונות ציוד אמיתיות, תיק רפואי אישי לכל לוחם עם חסימת רגישויות אוטומטית, מסדר מט"ב יומי ומרכז ידע לחובשים.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="./">
+          🚀 כניסה לאפליקציה (חופ"ל / חובש)
+        </a>
+        <button class="btn btn-secondary" onclick="sharePromo()">
+          📲 שתף דף זה בוואטסאפ
+        </button>
+      </div>
+    </section>
+
+    <h2 class="section-title">איך זה עובד לכל בעל תפקיד בגדוד?</h2>
+    <div class="role-tabs">
+      <button class="role-tab active" onclick="switchRole('hopal', this)">לחופ"לים בגדוד</button>
+      <button class="role-tab" onclick="switchRole('medic', this)">לחובשי המחלקות</button>
+      <button class="role-tab" onclick="switchRole('tagad', this)">לחוג"ד ולמט"ב</button>
+    </div>
+
+    <div id="panel-hopal" class="role-panel active">
+      <h3>🎖️ הקמת סביבת פלוגה ב-60 שניות</h3>
+      <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">
+        כל חופ"ל בגדוד פותח סביבה עצמאית ומוצפנת לפלוגה שלו ומקבל קוד פלוגתי ייחודי לחובשים שלו:
+      </p>
+      <ul class="steps-list">
+        <li class="step-item">
+          <div class="step-num">1</div>
+          <div><strong>פתיחת פלוגה:</strong> נרשמים באפליקציה, בוחרים בטאב <em>"פתיחת פלוגה (חופ"ל)"</em> ומזינים את שם הפלוגה והתעסוקה.</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">2</div>
+          <div><strong>ייבוא מצבת לוחמים (כולל מסופחים):</strong> מעלים קובץ אקסל/רשימה ב-10 שניות ומסמנים רגישויות קריטיות (כמו G6PD או פניצילין).</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div><strong>חיבור החובשים ושליטה בציוד:</strong> שולחים לחובשי המחלקות את הקוד הפלוגתי בלחיצה, ועוקבים בזמן אמת אחרי ארגז החופ"ל, כל הווסטים וציוד הרכבים/עמדות.</div>
+        </li>
+      </ul>
+    </div>
+
+    <div id="panel-medic" class="role-panel">
+      <h3>🎒 חיבור חובש מחלקה ב-30 שניות</h3>
+      <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">
+        חובשי המחלקות מחוברים ישירות לענן הפלוגתי של החופ"ל (ועובדים חלק גם באופליין מלא בשטח):
+      </p>
+      <ul class="steps-list">
+        <li class="step-item">
+          <div class="step-num">1</div>
+          <div><strong>הזנת קוד פלוגתי:</strong> נכנסים לאפליקציה, בוחרים בטאב <em>"יש לי קוד (חובש)"</em> ומזינים את הקוד שקיבלתם מהחופ"ל.</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">2</div>
+          <div><strong>ניהול הווסט האישי:</strong> עוברים על תקן הווסט האישי (עם תמונות הציוד האמיתיות), מעדכנים כמויות ושולחים חוסרים להשלמה ישירות לחופ"ל בוואטסאפ.</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div><strong>תיעוד פניות וריענון מקצועי:</strong> פותחים פנייה רפואית לחייל בשטח, מתעדים מדדים ומתרעננים במדריך התרופות ובמבחני הידע לפני הקו.</div>
+        </li>
+      </ul>
+    </div>
+
+    <div id="panel-tagad" class="role-panel">
+      <h3>🏥 סדר אחיד מול התאג"ד, החוג"ד והרופא הגדודי</h3>
+      <p style="color: var(--text-secondary); font-size: 14px; margin-top: 4px;">
+        במקום הודעות מפוזרות ופתקים בכיס – כל הפלוגות מדווחות לתאג"ד בפורמט אחיד ומדויק:
+      </p>
+      <ul class="steps-list">
+        <li class="step-item">
+          <div class="step-num">1</div>
+          <div><strong>דרישות השלמת ציוד אחידות לחוג"ד:</strong> האפליקציה סוכמת אוטומטית את כל החוסרים מארגז החופ"ל ומכל וסטי החובשים בפלוגה ושולחת לחוג"ד התורן רשימה מרוכזת אחת.</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">2</div>
+          <div><strong>רשימת מסדר מט"ב יומית לרופא/פראמדיק:</strong> כל חופ"ל שולח למט"ב התורן את רשימת החיילים לבדיקה היום, כולל מ.א, מחלקה, רגישויות, מדדים ותלונה מסודרת.</div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div><strong>תמיכה בסגל מט"ב וחוג"ד מתחלפים:</strong> תמיכה מובנית ברוטציית רופאים, פראמדיקים ומחליפי חוג"ד לאורך כל התעסוקה.</div>
+        </li>
+      </ul>
+    </div>
+
+    <h2 class="section-title">יכולות הליבה בשטח</h2>
+    <div class="grid">
+      <div class="card">
+        <div class="card-icon" style="background: rgba(34, 169, 71, 0.16); color: #4ADE80;">📦</div>
+        <h3>ארגז חופ"ל, וסטים ורכבים</h3>
+        <p>קטלוג ציוד צה"לי מלא עם תמונות אמיתיות של הציוד, מעקב כמויות ותקן לכל חובש ולכל רכב סיור/עמדה, העברת ציוד מארגז לווסט והשלמת משלוחים בלחיצה.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background: rgba(255, 69, 58, 0.16); color: #FF6B63;">🛡️</div>
+        <h3>חסימת בטיחות בניפוק תרופות</h3>
+        <p>הצלבה חיה של רגישויות החייל (G6PD, פניצילין, NSAID, אופטלגין) בזמן ניפוק מהמלאי – חוסמת אוטומטית תרופה אסורה ומורידה מהמלאי את מה שנופק.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background: rgba(10, 132, 255, 0.16); color: #38BDF8;">🩺</div>
+        <h3>מדדים חיוניים ומסדר מט"ב</h3>
+        <p>שורת מדדים מהירה (חום, דופק, ל"ד, סטורציה) שמזהה חריגה בזמן אמת ומציעה שיבוץ מיידי למסדר מט"ב, כולל תמונת מצב רפואית מחלקתית בוואטסאפ.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon" style="background: rgba(255, 159, 10, 0.16); color: #FBBF24;">⚡</div>
+        <h3>עבודה ב-0ms גם ללא קליטה</h3>
+        <p>ארכיטקטורת Cache-First שפותחת את האפליקציה מיידית גם בחניון או בסיור ללא קליטה סלולרית, שומרת הכל במכשיר ומסנכרנת אוטומטית בחזרת קליטה.</p>
+      </div>
+    </div>
+
+    <div class="demo-box">
+      <div style="font-weight: 800; font-size: 16px; color: #4ADE80;">🔍 דוגמה חיה מהמערכת: מנגנון בטיחות ניפוק ומדדים</div>
+      <p style="color: var(--text-secondary); font-size: 13.5px; margin-top: 4px;">
+        בעת פתיחת פנייה ללוחם עם רגישות מדווחת ל-<strong>G6PD</strong>, חלונית ניפוק הציוד מהמלאי מסמנת אוטומטית:
+      </p>
+      <div class="demo-alert">
+        <span>⛔ כדורי אופטלגין (Dipyrone 500mg) – אסור לניפוק לחייל זה (רגישות G6PD)</span>
+        <span style="background: rgba(0,0,0,0.35); padding: 3px 8px; border-radius: 6px; font-size: 12px;">נחסם אוטומטית</span>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 32px;">
+      <a class="btn btn-primary" href="./" style="width: 100%; max-width: 420px; font-size: 18px; padding: 16px;">
+        לכניסה והקמת פלוגה ב-HOPAL ←
+      </a>
+    </div>
+
+    <footer class="footer">
+      HOPAL • מערכת ניהול רפואת פלוגה במילואים • מותאם לנייד (אנדרואיד ואייפון) ולמחשב
+    </footer>
+  </div>
+
+  <script>
+    function switchRole(role, btn) {
+      document.querySelectorAll('.role-tab').forEach(function(b) { b.classList.remove('active'); });
+      document.querySelectorAll('.role-panel').forEach(function(p) { p.classList.remove('active'); });
+      btn.classList.add('active');
+      document.getElementById('panel-' + role).classList.add('active');
+    }
+
+    async function sharePromo() {
+      var shareText = '🩺 *חופ"ל (HOPAL) – מערכת ניהול רפואת פלוגה במילואים*\n' +
+        'הכירו את המערכת לקראת התעסוקה הקרובה (ניהול וסטים וארגז חופ"ל, תיק רפואי אישי, מסדר מט"ב ומרכז ידע לחובשים):\n' +
+        window.location.href;
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'חופ"ל (HOPAL) – רפואת פלוגה במילואים',
+            text: shareText,
+            url: window.location.href
+          });
+          return;
+        } catch (_) {}
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+    }
+  </script>
+</body>
+</html>
+

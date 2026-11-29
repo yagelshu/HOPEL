@@ -22,6 +22,7 @@ class DefaultEquipmentCatalog {
     {'name': 'תחבושת אישית First Care', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 9},
     {'name': 'תחבושת בטן', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
     {'name': 'שמיכת מילוט', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'סוכריית אקטיק (Actiq)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
 
     // וסט חובש - קבוע
     {'name': 'גומי חוסם ורידים', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
@@ -58,7 +59,8 @@ class DefaultEquipmentCatalog {
     {'name': 'כדורי אימודיום', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 200},
     {'name': 'משחת זובירקס', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
     {'name': 'משחה לפטריות', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'ספריי תכשיר נגד יתושים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'תכשיר דוחה יתושים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'סוכריית אקטיק (Actiq)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
     {'name': 'תחבושת אישית First Care', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 32},
     {'name': 'כדורי אקמול רגילים (500 מג)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
 

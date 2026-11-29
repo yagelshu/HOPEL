@@ -126,6 +126,31 @@ class EquipmentPhotoCatalog {
       return 'assets/images/eq_venflon_green_18g.png';
     }
 
+    // 22. Mosquito Repellent (תכשיר דוחה יתושים / ספריי תכשיר נגד יתושים)
+    if (name.contains('יתושים') || name.contains('באזז') || name.contains('buzz')) {
+      return 'assets/images/eq_mosquito_repellent.png';
+    }
+
+    // 23. Actiq Fentanyl Lozenge (סוכריית אקטיק / actiq / פנטניל)
+    if (name.contains('אקטיק') || name.contains('actiq') || name.contains('פנטניל')) {
+      return 'assets/images/eq_actiq.png';
+    }
+
+    // 24. Dexamol / Acamol Paracetamol 500mg (דקסמול / כדורי אקמול)
+    if (name.contains('דקסמול') || name.contains('אקמול') || name.contains('paracetamol')) {
+      return 'assets/images/eq_dexamol.png';
+    }
+
+    // 25. Optalgin Dipyrone 500mg (אופטלגין / כדורי אופטלגין)
+    if (name.contains('אופטלגין') || name.contains('דיפירון') || name.contains('dipyrone')) {
+      return 'assets/images/eq_optalgin.jpg';
+    }
+
+    // 26. Zovirax Aciclovir Cream (משחת זובירקס / zovirax)
+    if (name.contains('זובירקס') || name.contains('zovirax') || name.contains('אציקלוביר')) {
+      return 'assets/images/eq_zovirax.png';
+    }
+
     return null;
   }
 }

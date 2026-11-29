@@ -404,6 +404,30 @@ void main() {
         EquipmentPhotoCatalog.resolveBuiltInPhoto('תמיסת הרטמן לעירוי'),
         'assets/images/eq_hartmann_solution.png',
       );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('תכשיר דוחה יתושים'),
+        'assets/images/eq_mosquito_repellent.png',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('סוכריית אקטיק (Actiq)'),
+        'assets/images/eq_actiq.png',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('כדורי אקמול רגילים (500 מג)'),
+        'assets/images/eq_dexamol.png',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('דקסמול 500 מ"ג'),
+        'assets/images/eq_dexamol.png',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('כדורי אופטלגין'),
+        'assets/images/eq_optalgin.jpg',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('משחת זובירקס'),
+        'assets/images/eq_zovirax.png',
+      );
     });
 
     test('InventoryDispenseHelper blocks contraindicated medications based on soldier allergies', () {

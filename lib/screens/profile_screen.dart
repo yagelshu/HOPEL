@@ -1102,9 +1102,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                     'מה יש במערכת?\n'
                                     '• ניהול פניות רפואיות פלוגתי, תיק רפואי אישי לכל חייל ומעקב רגישויות (G6PD/אלרגיות).\n'
                                     '• *מסדר מט"ב יומי* ותורנויות רופאים/פראמדיקים וחוג"ד עם שליחה אוטומטית לוואטסאפ.\n'
-                                    '• ניהול *ארגז חופ"ל ווסטים של חובשי המחלקות* כולל ניפוק אוטומטי מהמלאי ודרישת השלמות לחוג"ד בלחיצה.\n'
+                                    '• ניהול *ארגז חופ"ל, וסטים של חובשים וציוד ברכבים/עמדות* כולל ניפוק אוטומטי מהמלאי ודרישת השלמות לחוג"ד בלחיצה.\n'
                                     '• מדריך תרופות שטח, מחשבון מינונים וצ\'ק-ליסט דגלים אדומים (Red Flags).\n\n'
-                                    '🔗 *קישור לכניסה:*\n'
+                                    '🌟 *לצפייה בדף ההכרות המלא עם המערכת:*\n'
+                                    '${AuthService.defaultWebRedirectUrl}promo.html\n\n'
+                                    '🔗 *קישור לכניסה ופתיחת פלוגה:*\n'
                                     '${AuthService.defaultWebRedirectUrl}\n\n'
                                     '*איך פותחים סביבה לפלוגה שלכם:*\n'
                                     '1. נרשמים בקישור -> בוחרים בטאב *"פתיחת פלוגה (חופ"ל)"* ונותנים שם לפלוגה ולתעסוקה.\n'
@@ -1115,6 +1117,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                         ],
+                      ),
+                      const SizedBox(height: AppTheme.spacing8),
+                      HopalButton(
+                        label: 'פתח דף נחיתה שיווקי להצגה והפצה בגדוד (עם הלוגו)',
+                        icon: LucideIcons.sparkles,
+                        variant: HopalButtonVariant.secondary,
+                        isExpanded: true,
+                        onPressed: () async {
+                          final promoUri = Uri.parse('${AuthService.defaultWebRedirectUrl}promo.html');
+                          if (await canLaunchUrl(promoUri)) {
+                            await launchUrl(promoUri, mode: LaunchMode.externalApplication);
+                          } else {
+                            await SharePlus.instance.share(
+                              ShareParams(text: '${AuthService.defaultWebRedirectUrl}promo.html'),
+                            );
+                          }
+                        },
                       ),
                     ],
 
