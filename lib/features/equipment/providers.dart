@@ -22,16 +22,22 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
   FutureOr<List<Equipment>> build() async {
     final user = AuthService().currentUser;
     if (user?.unitId != null) {
-      final cacheKey = 'cached_equipment_${user!.unitId}';
+      final unitId = user!.unitId!;
+      final cacheKey = 'cached_equipment_$unitId';
       try {
         final prefs = await SharedPreferences.getInstance();
         final cachedStr = prefs.getString(cacheKey);
         if (cachedStr != null && cachedStr.isNotEmpty) {
           final decoded = jsonDecode(cachedStr) as List;
-          final cachedItems = decoded
+          var cachedItems = decoded
               .map((m) => _attachBuiltInPhotoIfNeeded(Equipment.fromMap(Map<String, dynamic>.from(m as Map))))
               .toList();
           if (cachedItems.isNotEmpty) {
+            if (_needsSapCatalogMigration(cachedItems)) {
+              final cachedImages = _readCachedImages(prefs, cacheKey);
+              cachedItems = _buildSapMigratedItems(unitId, cachedItems, cachedImages);
+              unawaited(_persistLocalCache(unitId, cachedItems));
+            }
             unawaited(_refreshEquipmentInBackground());
             return cachedItems;
           }
@@ -39,6 +45,58 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
       } catch (_) {}
     }
     return _loadEquipment();
+  }
+
+  bool _needsSapCatalogMigration(List<Equipment> items) {
+    if (items.isEmpty) return false;
+    final hasLegacyItems = items.any((e) =>
+        e.name.contains('טופס 135') ||
+        e.name.contains('ונפלון כחול 22G') ||
+        e.name == 'כדורי אימודיום' ||
+        e.name.contains('בקבוקוני פולידין וסביעור') ||
+        e.name.contains('ארגז עזרה ראשונה (הקופסה עצמה)'));
+    final hasNewSapMarker = items.any((e) =>
+        e.name.contains('טופס 530') ||
+        e.name.contains('פיוריטבס'));
+    return hasLegacyItems || !hasNewSapMarker;
+  }
+
+  List<Equipment> _buildSapMigratedItems(
+    String unitId,
+    List<Equipment> existingItems,
+    Map<String, String> cachedImages,
+  ) {
+    final preservedStations = existingItems.where((e) => e.isStationOrVehicle).toList();
+    final medicIds = <String>{
+      for (final e in existingItems)
+        if (e.vestOwnerId != null && e.vestOwnerId!.isNotEmpty) e.vestOwnerId!,
+      if (AuthService().currentUser?.id != null && AuthService().currentUser!.id.isNotEmpty)
+        AuthService().currentUser!.id,
+    };
+
+    final rawRows = <Map<String, dynamic>>[
+      ...DefaultEquipmentCatalog.buildCompanyBoxRows(unitId),
+      if (medicIds.isEmpty)
+        ...DefaultEquipmentCatalog.buildRowsForUnit(
+          unitId,
+          catalogSource: DefaultEquipmentCatalog.items.where((i) => i['category'] == 'וסט חובש').toList(),
+        )
+      else
+        for (final mId in medicIds) ...DefaultEquipmentCatalog.buildMedicVestRows(unitId, mId),
+    ];
+
+    final sapItems = rawRows.map((row) {
+      var eq = _attachBuiltInPhotoIfNeeded(Equipment.fromMap(row));
+      if (eq.imagePath == null || eq.imagePath!.isEmpty) {
+        final customByName = cachedImages['name::${eq.name.trim()}'];
+        if (customByName != null && customByName.isNotEmpty) {
+          eq = eq.copyWith(imagePath: customByName);
+        }
+      }
+      return eq;
+    }).toList();
+
+    return <Equipment>[...sapItems, ...preservedStations];
   }
 
   Future<void> _refreshEquipmentInBackground() async {
@@ -142,54 +200,34 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
         return eq;
       }).toList();
 
-      // Ensure newly added standard items exist in existing units so medics see the full updated catalog!
-      if (items.isNotEmpty && !(prefs.getBool('equipment_supplement_v78_$unitId') ?? false)) {
-        final newRowsToInsert = <Map<String, dynamic>>[];
-        const requiredNewItems = [
-          {'name': 'גזה דחוסה לספיגה ועצירת דימומים', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-          {'name': 'שמיכת מילוט', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
-          {'name': 'אגד גזה', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
-          {'name': 'ונפלון ירוק 18G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
-          {'name': 'ונפלון כתום 14G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-          {'name': 'ונפלון כחול 22G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-          {'name': 'סוכריית אקטיק (Actiq)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-          {'name': 'גזה דחוסה לספיגה ועצירת דימומים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-          {'name': 'אגד גזה', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-          {'name': 'ונפלון ירוק 18G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-          {'name': 'ונפלון כתום 14G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-          {'name': 'ונפלון כחול 22G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 6},
-          {'name': 'תמיסת הרטמן לעירוי', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-          {'name': 'סוכריית אקטיק (Actiq)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-        ];
-        for (final req in requiredNewItems) {
-          final reqName = req['name'] as String;
-          final reqCat = req['category'] as String;
-          final exists = items.any((e) =>
-              e.name.trim() == reqName &&
-              (reqCat == 'ארגז חופל' ? e.isCompanyBox : !e.isCompanyBox));
-          if (!exists) {
-            final minReq = req['minimum_required'] as int;
-            final row = <String, dynamic>{
-              'id': const Uuid().v4(),
-              'name': reqName,
-              'quantity': minReq,
-              'minimum_required': minReq,
-              'status': 'IN_STOCK',
-              'category': reqCat,
-              'item_type': req['item_type'],
-              'unit_id': unitId,
-            };
-            newRowsToInsert.add(row);
-            items.add(_attachBuiltInPhotoIfNeeded(Equipment.fromMap(row)));
+      // Auto-migrate any existing unit still holding the legacy pre-SAP equipment list to the official SAP standard!
+      if (items.isNotEmpty && _needsSapCatalogMigration(items)) {
+        final oldBoxAndVestIds = items
+            .where((e) => !e.isStationOrVehicle)
+            .map((e) => e.id)
+            .toList();
+        final migratedAll = _buildSapMigratedItems(unitId, items, cachedImages);
+        final newBoxAndVestRows = migratedAll
+            .where((e) => !e.isStationOrVehicle)
+            .map((e) => e.toSupabaseMap())
+            .toList();
+
+        items = migratedAll;
+        try {
+          if (oldBoxAndVestIds.isNotEmpty) {
+            await Supabase.instance.client
+                .from('equipment')
+                .delete()
+                .inFilter('id', oldBoxAndVestIds);
           }
+          if (newBoxAndVestRows.isNotEmpty) {
+            await Supabase.instance.client
+                .from('equipment')
+                .insert(newBoxAndVestRows);
+          }
+        } catch (migErr) {
+          debugPrint('SAP catalog cloud migration warning: $migErr');
         }
-        if (newRowsToInsert.isNotEmpty) {
-          items.sort((a, b) => a.name.compareTo(b.name));
-          try {
-            await Supabase.instance.client.from('equipment').insert(newRowsToInsert);
-          } catch (_) {}
-        }
-        await prefs.setBool('equipment_supplement_v78_$unitId', true);
       }
 
       // Auto-seed standard IDF equipment once for units that have 0 items yet
@@ -613,14 +651,14 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
     final currentList = List<Equipment>.from(state.value ?? const []);
 
     const baseVehicleItems = [
-      {'name': 'חוסמי עורקים לעצירת דימום', 'item_type': 'מתכלה', 'qty': 2},
-      {'name': 'תחבושת אישית First Care', 'item_type': 'מתכלה', 'qty': 4},
-      {'name': 'גזה דחוסה לספיגה ועצירת דימומים', 'item_type': 'מתכלה', 'qty': 2},
-      {'name': 'קומבאט גז (Combat Gauze) לעצירת דימומים', 'item_type': 'מתכלה', 'qty': 1},
-      {'name': 'שמיכת מילוט', 'item_type': 'מתכלה', 'qty': 2},
-      {'name': 'משולשי בד לחבישה וקיבוע', 'item_type': 'מתכלה', 'qty': 2},
-      {'name': 'מספריים רפואיים חזקים (מלע"כ)', 'item_type': 'קבוע', 'qty': 1},
-      {'name': 'כפפות רפואיות חד פעמיות', 'item_type': 'מתכלה', 'qty': 10},
+      {'name': 'חוסם עורקים (CAT / סיליקון)', 'item_type': 'קבוע', 'qty': 2},
+      {'name': 'תחבושת אישית', 'item_type': 'מתכלה', 'qty': 4},
+      {'name': 'תחבושת קרליקס / גזה דחוסה', 'item_type': 'קבוע', 'qty': 2},
+      {'name': 'תחבושת המוסטטית לעצירת דימומים (10×10)', 'item_type': 'קבוע', 'qty': 1},
+      {'name': 'שמיכת הצלה (מילוט)', 'item_type': 'קבוע', 'qty': 2},
+      {'name': 'משולשי בד', 'item_type': 'מתכלה', 'qty': 2},
+      {'name': 'מספריים לחומר ע"ר (מלע"כ)', 'item_type': 'קבוע', 'qty': 1},
+      {'name': 'כפפות רפואיות חד פעמיות (בינוני וגדול)', 'item_type': 'מתכלה', 'qty': 10},
     ];
 
     final newItems = <Equipment>[];

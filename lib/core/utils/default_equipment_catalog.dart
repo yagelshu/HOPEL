@@ -1,77 +1,85 @@
 import 'package:uuid/uuid.dart';
 
 class DefaultEquipmentCatalog {
+  /// Official IDF SAP standard equipment catalog for `ארגז חופ"ל` and `הווסט שלי (ציוד חובש)`.
   static const List<Map<String, dynamic>> items = [
-    // וסט חובש - מתכלה
-    {'name': 'תחבושת אלסטית 4 אינץ', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'קומבאט גז (Combat Gauze) לעצירת דימומים', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'גזה דחוסה לספיגה ועצירת דימומים', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'תמיסת הרטמן לעירוי', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'מים קטנים לשטיפת פצעים (סליין 10 מל)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'כדורי אקמול רגילים (500 מג)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 20},
-    {'name': 'כפפות רפואיות חד פעמיות', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 20},
-    {'name': 'מחטים למזרקים', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'מזרקי פלסטיק רגילים 3 סמק', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 6},
-    {'name': 'משולשי בד לחבישה וקיבוע', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'פלסטר מיקרופור (Micropore)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 5},
-    {'name': 'פדים סטריליים מבד גזה', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 11},
-    {'name': 'אגד גזה', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'ונפלון ירוק 18G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
+    // =========================================================================
+    // 1. ארגז חופ"ל - ציוד מתכלה ותרופות
+    // =========================================================================
+    {'name': 'תכשיר דוחה יתושים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 6},
+    {'name': 'קרם זובירקס (2 גרם)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'קרם הגנה', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 0, 'initial_quantity': 1},
+    {'name': 'טיפות אף (10 מ"ל)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 5},
+    {'name': 'משחת וזלין לבן (10 גרם)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
+    {'name': 'פראצטמול / אקמול טבליות (500 מ"ג)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 100},
+    {'name': 'דיפירון / אופטלגין טבליות (500 מ"ג)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 50},
+    {'name': 'טבליות לטיהור מים (פיוריטבס)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 200},
+    {'name': 'טבליות מציצה לחיטוי/כאב גרון', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 120},
+    {'name': 'אימודיום (2 מ"ג)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 30},
+    {'name': 'טבליות לעיסה לצרבת', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 48},
+    {'name': 'תמיסת כלורהקסידין (100 סמ"ק)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'תמיסת יודין / פולידין (20 מ"ל)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'קרם נגד פטריות (ביפונאזול / קלוטרימזול)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
+    {'name': 'פונגימון אבקה (30 גרם)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
+    {'name': 'מזרק אפי-פן', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'צמר גפן (100 גרם בשקית)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'גליל פלסטר / נייר דביק (1.5×5 מ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'פדי גזה סטריליים (3×3 אינץ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 30},
+    {'name': 'פלסטרים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 100},
+    {'name': 'תחבושת גאזה (3 אינץ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 30},
+    {'name': 'אגד אלסטי (4 אינץ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'תחבושת אישית', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'מקלות עץ עם צמר גפן (6 אינץ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 100},
+    {'name': 'מחט לואר (21G × 1.5 אינץ\')', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
+
+    // =========================================================================
+    // 1. ארגז חופ"ל - ציוד קבוע וטפסים
+    // =========================================================================
+    {'name': 'מספריים לחומר ע"ר (מלע"כ)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'מד חום (דיגיטלי / כספית)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 2},
+    {'name': 'מד לחץ דם ידני עם שעון', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'סטטוסקופ', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'פנקס הפניות רופא / מסדר חולים (טופס 102)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'פנקס רישום טיפולים מרפאתיים (טופס 530)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'ארגז עץ (הקופסה עצמה)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
+
+    // =========================================================================
+    // 2. הווסט שלי (ציוד חובש) - ציוד מתכלה
+    // =========================================================================
+    {'name': 'אגד אלסטי (4 אינץ\')', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'תחבושת אישית (בערכה המתכלה)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'פראצטמול / אקמול טבליות (500 מ"ג)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 20},
+    {'name': 'אקמול קפליות (500 מ"ג)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'פדי גזה סטריליים (3×3 אינץ\')', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 10},
+    {'name': 'כפפות רפואיות חד פעמיות (בינוני וגדול)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 10},
     {'name': 'ונפלון כתום 14G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'ונפלון כחול 22G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'תחבושת אישית First Care', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 9},
-    {'name': 'תחבושת בטן', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'שמיכת מילוט', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'סוכריית אקטיק (Actiq)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'ונפלון ירוק 18G', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'משולשי בד', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
+    {'name': 'שקית נוזלים לעירוי (הרטמן 500 מ"ל / 1 ליטר / סליין 500 מ"ל)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'אמפולות סליין (10 מ"ל)', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 4},
+    {'name': 'מזרק 5 סמ"ק', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'מחט לואר (21G × 1.5 אינץ\')', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'תחבושת גאזה (3 אינץ\')', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 5},
+    {'name': 'גליל פלסטר / נייר דביק (1.5×5 מ\')', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
+    {'name': 'פדים סטריליים לחיטוי עור', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 2},
+    {'name': 'סט עירוי נוזלים', 'category': 'וסט חובש', 'item_type': 'מתכלה', 'minimum_required': 1},
 
-    // וסט חובש - קבוע
-    {'name': 'גומי חוסם ורידים', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
-    {'name': 'חוסמי עורקים לעצירת דימום', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 4},
-    {'name': 'מדחום למדידת חום', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
-    {'name': 'פנס רפואי קטן', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'מכשיר לחמצן בדם (מד סטורציה)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'מספריים רפואיים חזקים (מלע"כ)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'מחטים חלולות לנקז אוויר (AW)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'אמצעים לפתיחת נתיב אוויר עליון (נתבי אוויר)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
-
-    // ארגז חופל - מתכלה
-    {'name': 'תחבושת אלסטית 4 אינץ', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'גזה דחוסה לספיגה ועצירת דימומים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'מזרק אפיפן', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'כדורי אופטלגין', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 50},
-    {'name': 'כדורים נגד צרבת', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 30},
-    {'name': 'מחטים למזרקים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-    {'name': 'צמרוני אוזניים / מקלוני צמר גפן', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 100},
-    {'name': 'משחה לשפשפות/גירויים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 5},
-    {'name': 'משחה אנטיביוטית (פיוסידם)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-    {'name': 'פדים או משחה של אלכוהול לחיטוי', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 9},
-    {'name': 'בקבוקוני פולידין וסביעור לחיטוי', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 220},
-    {'name': 'בקבוקוני חומר חיטוי נוזלי (כלורקסידין)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 48},
-    {'name': 'פלסטר מיקרופור (Micropore)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'פלסטרים קטנים לפצעים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 100},
-    {'name': 'פדים סטריליים מבד גזה', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 30},
-    {'name': 'אגד גזה', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-    {'name': 'צמר גפן לחיטוי וחבישה', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'ונפלון ירוק 18G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-    {'name': 'ונפלון כתום 14G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'ונפלון כחול 22G', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 6},
-    {'name': 'תמיסת הרטמן לעירוי', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'כדורי אימודיום', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 200},
-    {'name': 'משחת זובירקס', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 2},
-    {'name': 'משחה לפטריות', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'תכשיר דוחה יתושים', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 1},
-    {'name': 'סוכריית אקטיק (Actiq)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 4},
-    {'name': 'תחבושת אישית First Care', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 32},
-    {'name': 'כדורי אקמול רגילים (500 מג)', 'category': 'ארגז חופל', 'item_type': 'מתכלה', 'minimum_required': 10},
-
-    // ארגז חופל - קבוע
-    {'name': 'ארגז עזרה ראשונה (הקופסה עצמה)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'פנקס הפניות רופא (טופס 102)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'פנקס רישום במרפאה (טופס 135)', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'מדחום למדידת חום', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 4},
-    {'name': 'מד לחץ דם ידני עם סטטוסקופ', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'מספרי חובשים', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 1},
-    {'name': 'סטטוסקופ רפואי', 'category': 'ארגז חופל', 'item_type': 'קבוע', 'minimum_required': 2},
+    // =========================================================================
+    // 2. הווסט שלי (ציוד חובש) - ציוד קבוע
+    // =========================================================================
+    {'name': 'תחבושת אישית אלסטית / תחבושת שדה קטנה', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
+    {'name': 'תחבושת המוסטטית לעצירת דימומים (10×10)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'מעביר אוויר (AW פלסטי מס\' 3)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
+    {'name': 'מספריים לחומר ע"ר (מלע"כ)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'חוסם ורידים', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'חוסם עורקים (CAT / סיליקון)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 2},
+    {'name': 'פנס מצח / פנס רפואי', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'מד חום', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'שמיכת הצלה (מילוט)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'תחבושת קרליקס / גזה דחוסה', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'תחבושת אלסטית לבנה / תחבושת שדה גדולה', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'מד סטורציה לאצבע (MD300)', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
+    {'name': 'תחבושת נגד כוויה / תחבושת פולין', 'category': 'וסט חובש', 'item_type': 'קבוע', 'minimum_required': 1},
   ];
 
   static List<Map<String, dynamic>> buildRowsForUnit(
@@ -82,13 +90,34 @@ class DefaultEquipmentCatalog {
     final source = (catalogSource != null && catalogSource.isNotEmpty) ? catalogSource : items;
     return source.map((item) {
       final minReq = (item['minimum_required'] as num?)?.toInt() ?? 1;
+      final initQty = (item['initial_quantity'] as num?)?.toInt() ?? minReq;
       return <String, dynamic>{
         'id': uuid.v4(),
         'name': item['name'],
-        'quantity': minReq,
+        'quantity': initQty,
         'minimum_required': minReq,
         'status': 'IN_STOCK',
         'category': item['category'] ?? 'וסט חובש',
+        'item_type': item['item_type'] ?? 'מתכלה',
+        'unit_id': unitId,
+      };
+    }).toList();
+  }
+
+  /// Builds the official SAP `ארגז חופ"ל` rows for [unitId].
+  static List<Map<String, dynamic>> buildCompanyBoxRows(String unitId) {
+    const uuid = Uuid();
+    final boxTemplate = items.where((item) => item['category'] == 'ארגז חופל');
+    return boxTemplate.map((item) {
+      final minReq = (item['minimum_required'] as num?)?.toInt() ?? 1;
+      final initQty = (item['initial_quantity'] as num?)?.toInt() ?? minReq;
+      return <String, dynamic>{
+        'id': uuid.v4(),
+        'name': item['name'],
+        'quantity': initQty,
+        'minimum_required': minReq,
+        'status': 'IN_STOCK',
+        'category': 'ארגז חופל',
         'item_type': item['item_type'] ?? 'מתכלה',
         'unit_id': unitId,
       };
@@ -101,10 +130,11 @@ class DefaultEquipmentCatalog {
     final vestTemplate = items.where((item) => item['category'] == 'וסט חובש');
     return vestTemplate.map((item) {
       final minReq = (item['minimum_required'] as num?)?.toInt() ?? 1;
+      final initQty = (item['initial_quantity'] as num?)?.toInt() ?? minReq;
       return <String, dynamic>{
         'id': uuid.v4(),
         'name': item['name'],
-        'quantity': minReq,
+        'quantity': initQty,
         'minimum_required': minReq,
         'status': 'IN_STOCK',
         'category': 'וסט חובש::$medicId',
@@ -114,4 +144,3 @@ class DefaultEquipmentCatalog {
     }).toList();
   }
 }
-

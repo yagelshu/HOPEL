@@ -1450,7 +1450,7 @@ class _EquipmentListScreenState extends ConsumerState<EquipmentListScreen> {
             final durables = items.where((e) => e.itemType == 'קבוע').toList();
 
             final missingInScopeCount = items
-                .where((e) => e.status == 'MISSING' || e.quantity < e.minimumRequired)
+                .where((e) => e.minimumRequired > 0 && (e.status == 'MISSING' || e.quantity < e.minimumRequired))
                 .length;
             final readinessPercent = items.isEmpty
                 ? 100
@@ -1460,6 +1460,7 @@ class _EquipmentListScreenState extends ConsumerState<EquipmentListScreen> {
             final unitHasMissing = eqList.any(
               (e) =>
                   e.vestOwnerId?.startsWith('demo_medic_') != true &&
+                  e.minimumRequired > 0 &&
                   (e.status == 'MISSING' || e.quantity < e.minimumRequired),
             );
 
@@ -1990,7 +1991,8 @@ class _EquipmentListScreenState extends ConsumerState<EquipmentListScreen> {
           (context, index) {
             final item = items[index];
             final effectivePhoto = item.imagePath ?? EquipmentPhotoCatalog.resolveBuiltInPhoto(item.name);
-            final isMissing = item.status == 'MISSING' || item.quantity < item.minimumRequired;
+            final isMissing = item.minimumRequired > 0 &&
+                (item.status == 'MISSING' || item.quantity < item.minimumRequired);
             final isExpiring = item.status == 'EXPIRING_SOON';
 
             HopalStatusBadgeVariant variant = HopalStatusBadgeVariant.success;
@@ -2093,11 +2095,18 @@ class _EquipmentListScreenState extends ConsumerState<EquipmentListScreen> {
                           const SizedBox(height: AppTheme.spacing4),
                           Row(
                             children: [
-                              Text(
-                                'תקן: ${item.minimumRequired}',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: AppTheme.textSecondary,
+                              Flexible(
+                                child: Text(
+                                  item.minimumRequired == 0
+                                      ? 'אין תקן (לפי צורך)'
+                                      : (item.name.contains('כפפות') && item.minimumRequired == 10
+                                          ? 'תקן: 10 זוגות (20 בודדות)'
+                                          : 'תקן: ${item.minimumRequired}'),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
                               const SizedBox(width: AppTheme.spacing8),

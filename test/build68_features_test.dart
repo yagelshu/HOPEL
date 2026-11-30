@@ -428,6 +428,54 @@ void main() {
         EquipmentPhotoCatalog.resolveBuiltInPhoto('משחת זובירקס'),
         'assets/images/eq_zovirax.png',
       );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('פראצטמול / אקמול טבליות (500 מ"ג)'),
+        'assets/images/eq_dexamol.png',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('דיפירון / אופטלגין טבליות (500 מ"ג)'),
+        'assets/images/eq_optalgin.jpg',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('תחבושת המוסטטית לעצירת דימומים (10×10)'),
+        'assets/images/eq_combat_gauze.jpg',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('תחבושת קרליקס / גזה דחוסה'),
+        'assets/images/eq_compressed_gauze.jpg',
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('מד חום (דיגיטלי / כספית)'),
+        'assets/images/eq_thermometer.png',
+      );
+    });
+
+    test('DefaultEquipmentCatalog matches official IDF SAP standards for company box and medic vest', () {
+      final boxItems = DefaultEquipmentCatalog.items.where((i) => i['category'] == 'ארגז חופל').toList();
+      final vestItems = DefaultEquipmentCatalog.items.where((i) => i['category'] == 'וסט חובש').toList();
+
+      // 25 expendables + 7 durables in company box = 32 items
+      expect(boxItems.length, 32);
+      // 17 expendables + 13 durables in medic vest = 30 items
+      expect(vestItems.length, 30);
+
+      // Verify specific SAP standards & corrections
+      final boxAcamol = boxItems.firstWhere((i) => (i['name'] as String).contains('פראצטמול'));
+      expect(boxAcamol['minimum_required'], 100);
+
+      final boxImodium = boxItems.firstWhere((i) => (i['name'] as String).contains('אימודיום'));
+      expect(boxImodium['minimum_required'], 30);
+
+      final boxPuritabs = boxItems.firstWhere((i) => (i['name'] as String).contains('פיוריטבס'));
+      expect(boxPuritabs['minimum_required'], 200);
+
+      final boxSunscreen = boxItems.firstWhere((i) => i['name'] == 'קרם הגנה');
+      expect(boxSunscreen['minimum_required'], 0);
+
+      final boxForm530 = boxItems.where((i) => (i['name'] as String).contains('טופס 530'));
+      expect(boxForm530, isNotEmpty);
+      expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('טופס 135')), isFalse);
+      expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('22G')), isFalse);
     });
 
     test('InventoryDispenseHelper blocks contraindicated medications based on soldier allergies', () {
