@@ -24,7 +24,9 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   late Animation<double> _scaleAnimation;
 
   bool _isTakingLong = false;
+  bool _hasNavigated = false;
   Timer? _longLoadTimer;
+  Timer? _watchdogTimer;
 
   @override
   void initState() {
@@ -32,92 +34,104 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 800),
+      duration: const Duration(milliseconds: 450),
     );
 
-    // Standard Entrance (Decelerate) curve: Cubic(0.0, 0.0, 0.2, 1.0)
     final curve = CurvedAnimation(
       parent: _animationController,
       curve: const Cubic(0.0, 0.0, 0.2, 1.0),
     );
 
     _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(curve);
-    _scaleAnimation = Tween<double>(begin: 0.95, end: 1.0).animate(curve);
+    _scaleAnimation = Tween<double>(begin: 0.96, end: 1.0).animate(curve);
 
     _animationController.forward();
 
-    _longLoadTimer = Timer(const Duration(seconds: 3), () {
-      if (mounted) setState(() => _isTakingLong = true);
+    _longLoadTimer = Timer(const Duration(milliseconds: 1400), () {
+      if (mounted && !_hasNavigated) setState(() => _isTakingLong = true);
+    });
+
+    // Hard 2.2s Watchdog: guarantees the app NEVER hangs on the logo screen under congested/dead cellular networks
+    _watchdogTimer = Timer(const Duration(milliseconds: 2200), () {
+      _forceNavigateWatchdog();
     });
 
     _initializeAppData();
   }
 
+  void _navigateTo(Widget destination) {
+    if (!mounted || _hasNavigated) return;
+    _hasNavigated = true;
+    _longLoadTimer?.cancel();
+    _watchdogTimer?.cancel();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (context) => destination),
+    );
+  }
+
+  void _forceNavigateWatchdog() {
+    if (!mounted || _hasNavigated) return;
+    final user = AuthService().currentUser;
+    if (user != null) {
+      if (user.unitId == null) {
+        _navigateTo(const UnitSelectionScreen());
+      } else {
+        _navigateTo(const MainLayoutScreen());
+      }
+    } else if (AuthService().isAuthenticated) {
+      _navigateTo(const MainLayoutScreen());
+    } else {
+      _navigateTo(const LoginScreen());
+    }
+  }
+
   Future<void> _initializeAppData() async {
-    await Future.delayed(const Duration(milliseconds: 250));
-    if (!mounted) return;
+    await Future.delayed(const Duration(milliseconds: 60));
+    if (!mounted || _hasNavigated) return;
 
     if (AuthService().isPasswordRecovery) {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (context) => const UpdatePasswordScreen()),
-      );
+      _navigateTo(const UpdatePasswordScreen());
       return;
     }
 
-    if (AuthService().isAuthenticated) {
-      // 1. Check local cached profile in 0ms first!
-      final cachedUser = await AuthService().loadCachedProfileInstant();
-      if (cachedUser != null && cachedUser.unitId != null && cachedUser.activeDeploymentId != null) {
-        // Refresh profile & check updates in the background without blocking app startup!
+    // 1. Check local cached profile in 0ms first (works even if cellular tower is 100% congested/offline!)
+    final cachedUser = await AuthService().loadCachedProfileInstant();
+    if (!mounted || _hasNavigated) return;
+
+    if (cachedUser != null || AuthService().isAuthenticated) {
+      if (cachedUser != null && cachedUser.unitId != null) {
+        // Refresh profile silently in background without blocking startup!
         unawaited(AuthService().loadProfile());
       } else {
-        // No complete cached profile yet -> wait up to 4s for cloud profile
+        // First time on device with no cached profile -> wait at most 1.6s for cloud profile
         try {
-          await AuthService().loadProfile().timeout(const Duration(seconds: 4));
+          await AuthService().loadProfile().timeout(const Duration(milliseconds: 1600));
         } catch (_) {}
       }
-      if (!mounted) return;
+      if (!mounted || _hasNavigated) return;
 
       final user = AuthService().currentUser;
       if (user != null && user.unitId == null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const UnitSelectionScreen()),
-        );
-      } else if (user != null && user.activeDeploymentId == null) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const DeploymentSelectionScreen()),
-        );
+        _navigateTo(const UnitSelectionScreen());
+      } else if (user != null && user.activeDeploymentId == null && cachedUser == null) {
+        _navigateTo(const DeploymentSelectionScreen());
       } else {
-        final prefs = await SharedPreferences.getInstance();
-        final useBiometrics = prefs.getBool('use_biometrics') ?? false;
+        bool useBiometrics = false;
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          useBiometrics = prefs.getBool('use_biometrics') ?? false;
+        } catch (_) {}
 
         if (useBiometrics) {
-          if (mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const LoginScreen(isSessionLock: true)),
-            );
-          }
+          _navigateTo(const LoginScreen(isSessionLock: true));
           return;
         }
 
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(builder: (context) => const MainLayoutScreen()),
-          );
-        }
+        _navigateTo(const MainLayoutScreen());
       }
     } else {
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const LoginScreen()),
-        );
-      }
+      _navigateTo(const LoginScreen());
     }
   }
 
@@ -125,6 +139,7 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   void dispose() {
     _animationController.dispose();
     _longLoadTimer?.cancel();
+    _watchdogTimer?.cancel();
     super.dispose();
   }
 

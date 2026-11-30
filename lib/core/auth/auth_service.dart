@@ -385,18 +385,42 @@ class AuthService {
 
   supa.SupabaseClient get _supabase => supa.Supabase.instance.client;
 
-  bool get isAuthenticated => _supabase.auth.currentUser != null;
+  bool get isAuthenticated {
+    try {
+      if (_supabase.auth.currentUser != null) return true;
+    } catch (_) {}
+    return _currentUser != null;
+  }
 
   /// Loads the locally cached user profile in 0ms if available so SplashScreen
-  /// never blocks when cellular signal or VPN is slow.
+  /// never blocks when cellular signal or VPN is slow or congested.
   Future<User?> loadCachedProfileInstant() async {
-    final supaUser = _supabase.auth.currentUser;
-    if (supaUser == null) return null;
     if (_currentUser != null) return _currentUser;
-    final cached = await _loadLocalProfile(supaUser.id);
-    if (cached != null) {
-      _currentUser = cached;
+    supa.User? supaUser;
+    try {
+      supaUser = _supabase.auth.currentUser;
+    } catch (_) {}
+
+    if (supaUser != null) {
+      final cached = await _loadLocalProfile(supaUser.id);
+      if (cached != null) {
+        _currentUser = cached;
+        return _currentUser;
+      }
     }
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final lastRaw = prefs.getString('last_active_user_profile');
+      if (lastRaw != null && lastRaw.isNotEmpty) {
+        final lastUser = User.fromMap(jsonDecode(lastRaw));
+        if (supaUser == null || lastUser.id == supaUser.id) {
+          _currentUser = lastUser;
+          return _currentUser;
+        }
+      }
+    } catch (_) {}
+
     return _currentUser;
   }
 
@@ -506,7 +530,9 @@ class AuthService {
 
   Future<void> _saveLocalProfile(Map<String, dynamic> profileMap) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('user_profile_${profileMap['id']}', jsonEncode(profileMap));
+    final encoded = jsonEncode(profileMap);
+    await prefs.setString('user_profile_${profileMap['id']}', encoded);
+    await prefs.setString('last_active_user_profile', encoded);
   }
 
   Future<User?> _loadLocalProfile(String userId) async {
@@ -677,11 +703,14 @@ class AuthService {
     _previewMedicProfile = null;
     previewAsCombatMedicNotifier.value = false;
     previewRevisionNotifier.value++;
-    await _supabase.auth.signOut();
+    try {
+      await _supabase.auth.signOut().timeout(const Duration(seconds: 2));
+    } catch (_) {}
     _currentUser = null;
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('saved_password');
+    await prefs.remove('last_active_user_profile');
 
     final db = await DatabaseService().database;
     await db.clear();

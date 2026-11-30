@@ -15,9 +15,6 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="תאג״ד דיגיטלי וכשירות רפואית - חופ״ל">
 
@@ -32,9 +29,22 @@
 
   <title>HOPAL - חופ"ל</title>
   <link rel="manifest" href="manifest.json">
-  <script src="//cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js"></script>
-  <script type="text/javascript">
-    pdfjsLib.GlobalWorkerOptions.workerSrc = "//cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js";
+  <!-- Lazy non-blocking load of pdf.js so it NEVER blocks app startup when cellular reception is weak or offline -->
+  <script>
+    window.addEventListener('load', function () {
+      try {
+        var s = document.createElement('script');
+        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js';
+        s.async = true;
+        s.onload = function () {
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+              'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+          }
+        };
+        document.head.appendChild(s);
+      } catch (_) {}
+    });
   </script>
   
   
@@ -214,49 +224,61 @@
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
   <script>
+    // Remove HTML splash screen immediately when Flutter draws its first frame (or after 3s watchdog)
+    window.addEventListener('flutter-first-frame', function () {
+      removeSplashFromWeb();
+    });
+    setTimeout(function () {
+      removeSplashFromWeb();
+    }, 3500);
+
+    // Register Tactical Offline-First Service Worker so the app opens in 0ms even without reception
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('sw.js').catch(function () {});
+      });
+    }
+
+    // Non-blocking background update check with strict 2s timeout (NEVER deletes cache unless new version is downloaded)
     (function () {
       try {
-        fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
+        var controller = new AbortController();
+        var timer = setTimeout(function () { controller.abort(); }, 2000);
+        fetch('version.json?t=' + Date.now(), { cache: 'no-store', signal: controller.signal })
+          .then(function (r) {
+            clearTimeout(timer);
+            return r.ok ? r.json() : null;
+          })
           .then(async function (v) {
             if (!v || !v.build_number) return;
             var remoteBuild = String(v.build_number);
             var localBuild = localStorage.getItem('hopal_active_build');
             var reloadedFor = sessionStorage.getItem('hopal_reloaded_build');
-            if (localBuild !== remoteBuild && reloadedFor !== remoteBuild) {
-              localStorage.setItem('hopal_active_build', remoteBuild);
-              sessionStorage.setItem('hopal_reloaded_build', remoteBuild);
-              var hadSw = false;
+            if (localBuild && localBuild !== remoteBuild && reloadedFor !== remoteBuild) {
+              // Pre-fetch the new bundle in the background first; ONLY reload if it actually downloads!
               try {
-                if ('serviceWorker' in navigator) {
-                  var regs = await navigator.serviceWorker.getRegistrations();
-                  if (regs.length > 0) hadSw = true;
-                  for (var i = 0; i < regs.length; i++) { await regs[i].unregister(); }
+                var bootRes = await fetch('flutter_bootstrap.js?v=' + remoteBuild, { cache: 'reload' });
+                var mainRes = await fetch('main.dart.js?v=' + remoteBuild, { cache: 'reload' });
+                if (bootRes.ok && mainRes.ok) {
+                  localStorage.setItem('hopal_active_build', remoteBuild);
+                  sessionStorage.setItem('hopal_reloaded_build', remoteBuild);
+                  if ('caches' in window) {
+                    var cache = await caches.open('hopal-offline-shell-v79');
+                    await cache.put('flutter_bootstrap.js?v=' + remoteBuild, bootRes.clone());
+                    await cache.put('flutter_bootstrap.js', bootRes.clone());
+                    await cache.put('main.dart.js?v=' + remoteBuild, mainRes.clone());
+                    await cache.put('main.dart.js', mainRes.clone());
+                  }
                 }
-                if ('caches' in window) {
-                  var keys = await caches.keys();
-                  for (var j = 0; j < keys.length; j++) { await caches.delete(keys[j]); }
-                }
-                await Promise.allSettled([
-                  fetch(window.location.pathname, { cache: 'reload' }),
-                  fetch('flutter_bootstrap.js?v=' + remoteBuild, { cache: 'reload' }),
-                  fetch('main.dart.js', { cache: 'reload' }),
-                  fetch('main.dart.js?v=' + remoteBuild, { cache: 'reload' })
-                ]);
               } catch (_) {}
-              if (localBuild !== null || hadSw) {
-                var u = new URL(window.location.href);
-                u.searchParams.set('v', remoteBuild);
-                window.location.replace(u.toString());
-              }
             } else {
               localStorage.setItem('hopal_active_build', remoteBuild);
             }
           })
-          .catch(function () {});
+          .catch(function () { clearTimeout(timer); });
       } catch (_) {}
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=78" async=""></script>
+  <script src="flutter_bootstrap.js?v=79" async=""></script>
 
 </body></html>

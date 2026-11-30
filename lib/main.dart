@@ -33,24 +33,38 @@ void main() async {
           'פג תוקף הקישור לאיפוס הסיסמה (או שכבר נעשה בו שימוש). לחץ על "שכחת סיסמה?" לבקשת קישור חדש.';
     }
 
-    await Supabase.initialize(
-      url: 'https://ffnrvjoswyphsduvmhbe.supabase.co',
-      anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmbnJ2am9zd3lwaHNkdXZtaGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NjI3MDIsImV4cCI6MjEwMTIzODcwMn0.kUelONEPeHZESu6TWwNc-S75uZxV4g0z0HYwjcChFvQ',
-      authOptions: const FlutterAuthClientOptions(
-        authFlowType: AuthFlowType.implicit,
-      ),
-    );
+    try {
+      await Supabase.initialize(
+        url: 'https://ffnrvjoswyphsduvmhbe.supabase.co',
+        anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZmbnJ2am9zd3lwaHNkdXZtaGJlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NjI3MDIsImV4cCI6MjEwMTIzODcwMn0.kUelONEPeHZESu6TWwNc-S75uZxV4g0z0HYwjcChFvQ',
+        authOptions: const FlutterAuthClientOptions(
+          authFlowType: AuthFlowType.implicit,
+        ),
+      ).timeout(const Duration(milliseconds: 1800));
+    } catch (_) {}
 
-    await AuthService().checkInitialRecoverySession();
+    try {
+      await AuthService().checkInitialRecoverySession().timeout(const Duration(milliseconds: 500));
+    } catch (_) {}
 
-    Supabase.instance.client.auth.onAuthStateChange.listen((data) {
-      if (data.event == AuthChangeEvent.passwordRecovery) {
-        AuthService().isPasswordRecovery = true;
-      }
-    });
+    try {
+      Supabase.instance.client.auth.onAuthStateChange.listen((data) {
+        if (data.event == AuthChangeEvent.passwordRecovery) {
+          AuthService().isPasswordRecovery = true;
+        }
+      });
+    } catch (_) {}
 
-    await DatabaseService().database;
-    await DraftService.init();
+    try {
+      await AuthService().loadCachedProfileInstant().timeout(const Duration(milliseconds: 500));
+    } catch (_) {}
+
+    try {
+      await DatabaseService().database.timeout(const Duration(milliseconds: 900));
+    } catch (_) {}
+    try {
+      await DraftService.init().timeout(const Duration(milliseconds: 500));
+    } catch (_) {}
 
     try {
       final prefs = await SharedPreferences.getInstance();
