@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -476,6 +477,14 @@ void main() {
       expect(boxForm530, isNotEmpty);
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('טופס 135')), isFalse);
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('22G')), isFalse);
+
+      // Verify 100% photo coverage: every single SAP item has a real photo and the asset file exists on disk!
+      for (final item in DefaultEquipmentCatalog.items) {
+        final name = item['name'] as String;
+        final photoPath = EquipmentPhotoCatalog.resolveBuiltInPhoto(name);
+        expect(photoPath, isNotNull, reason: 'Missing built-in photo mapping for SAP item: $name');
+        expect(File(photoPath!).existsSync(), isTrue, reason: 'Asset file missing on disk for $name: $photoPath');
+      }
     });
 
     test('InventoryDispenseHelper blocks contraindicated medications based on soldier allergies', () {
