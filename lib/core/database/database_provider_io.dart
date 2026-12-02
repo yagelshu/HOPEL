@@ -231,7 +231,6 @@ Future<void> _migrationV3(Database db) async {
 
 Future<void> _seedDevelopmentData(Database db) async {
   const uuid = Uuid();
-  final now = DateTime.now().toIso8601String();
 
   final unit1 = uuid.v4();
   await db.insert('units', {'id': unit1, 'name': 'פלוגה ג'});

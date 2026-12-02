@@ -108,7 +108,7 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
       unawaited(_refreshFromCloudInBackground());
       return cached;
     }
-    return _fetchMetrics();
+    return _fetchMetricsOrEmpty();
   }
 
   String? _cacheKey() {
@@ -143,21 +143,29 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
 
   Future<void> _refreshFromCloudInBackground() async {
     try {
-      final fresh = await _fetchMetrics();
-      state = AsyncValue.data(fresh);
+      final fresh = await _fetchMetrics(allowOfflineKeepCache: true);
+      if (fresh != null) {
+        state = AsyncValue.data(fresh);
+      }
     } catch (_) {}
   }
 
-  Future<T> _safe<T>(Future<T> Function() f, T fallback) async {
-    try {
-      return await f().timeout(const Duration(seconds: 4));
-    } catch (e) {
-      debugPrint('dashboard section failed: $e');
-      return fallback;
-    }
+  Future<DashboardMetrics> _fetchMetricsOrEmpty() async {
+    final fetched = await _fetchMetrics(allowOfflineKeepCache: false);
+    if (fetched != null) return fetched;
+    return DashboardMetrics(
+      activeMedicalCases: 0,
+      requiresAttentionCases: 0,
+      missingEquipment: 0,
+      totalEquipment: 0,
+      expiringEquipment: 0,
+      unverifiedMedics: 0,
+      timelineEvents: [],
+      activeMedics: [],
+    );
   }
 
-  Future<DashboardMetrics> _fetchMetrics() async {
+  Future<DashboardMetrics?> _fetchMetrics({bool allowOfflineKeepCache = false}) async {
     final auth = AuthService();
     final user = auth.currentUser;
     final sb = Supabase.instance.client;
@@ -175,12 +183,24 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
       );
     }
 
+    int successfulCloudCalls = 0;
+    Future<T> safeCloud<T>(Future<T> Function() f, T fallback) async {
+      try {
+        final res = await f().timeout(const Duration(seconds: 4));
+        successfulCloudCalls++;
+        return res;
+      } catch (e) {
+        debugPrint('dashboard section failed: $e');
+        return fallback;
+      }
+    }
+
     final unitId = user.unitId!;
     final depId = user.activeDeploymentId;
 
     // Execute all Supabase + local queries in parallel for snappy loading
     final casesFuture = depId != null
-        ? _safe(
+        ? safeCloud(
             () async => List<Map<String, dynamic>>.from(
               await sb
                   .from('medical_cases')
@@ -192,7 +212,7 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
           )
         : Future.value(<Map<String, dynamic>>[]);
 
-    final eqFuture = _safe(
+    final eqFuture = safeCloud(
       () async => List<Map<String, dynamic>>.from(
         await sb
             .from('equipment')
@@ -202,7 +222,7 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
       <Map<String, dynamic>>[],
     );
 
-    final assignmentsFuture = _safe(
+    final assignmentsFuture = safeCloud(
       () async => List<Map<String, dynamic>>.from(
         await sb
             .from('equipment_assignments')
@@ -212,14 +232,14 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
       <Map<String, dynamic>>[],
     );
 
-    final scheduleFuture = _safe(
+    final scheduleFuture = safeCloud(
       () async => List<Map<String, dynamic>>.from(
         await sb.from('daily_schedule').select().eq('unit_id', unitId),
       ),
       <Map<String, dynamic>>[],
     );
 
-    final usersFuture = _safe(
+    final usersFuture = safeCloud(
       () async => List<Map<String, dynamic>>.from(
         await sb.from('users').select().eq('unit_id', unitId),
       ),
@@ -236,6 +256,11 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
       usersFuture,
       manualMedicsFuture,
     ]);
+
+    // If ALL cloud calls failed (offline / congested network), NEVER wipe cached metrics to 0!
+    if (successfulCloudCalls == 0 && allowOfflineKeepCache) {
+      return null;
+    }
 
     final openCases = results[0] as List<Map<String, dynamic>>;
     final eqRes = results[1] as List<Map<String, dynamic>>;
@@ -264,7 +289,7 @@ class DashboardMetricsNotifier extends AsyncNotifier<DashboardMetrics> {
     for (final eq in scopedEq) {
       final qty = (eq['quantity'] as num?)?.toInt() ?? 0;
       final minReq = (eq['minimum_required'] as num?)?.toInt() ?? 0;
-      if (eq['status'] == 'MISSING' || qty < minReq) {
+      if (minReq > 0 && (eq['status'] == 'MISSING' || qty < minReq)) {
         missingEq++;
       }
       if (eq['status'] == 'EXPIRING_SOON') {

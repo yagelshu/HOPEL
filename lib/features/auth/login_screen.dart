@@ -168,22 +168,25 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (!mounted) return;
 
-    setState(() => _isLoading = false);
-
     if (error == null) {
-      // Sync basic data from cloud on fresh login
-      await SyncEngine().fetchFromCloud('units');
-      await SyncEngine().fetchFromCloud('soldiers');
-      await SyncEngine().fetchFromCloud('medical_cases');
-
-      if (!mounted) return;
-
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('saved_email', email);
       await prefs.remove('saved_password');
 
+      // Kick off cloud sync in parallel with a 1.5s cap so login/signup is instant even on slow cellular
+      try {
+        await Future.wait([
+          SyncEngine().fetchFromCloud('units'),
+          SyncEngine().fetchFromCloud('soldiers'),
+          SyncEngine().fetchFromCloud('medical_cases'),
+        ]).timeout(const Duration(milliseconds: 1500));
+      } catch (_) {}
+
+      if (!mounted) return;
+      setState(() => _isLoading = false);
       _routeAfterAuthenticated();
     } else {
+      setState(() => _isLoading = false);
       if (_isRegistering && error.contains('כבר קיים במערכת')) {
         setState(() => _isRegistering = false);
         HopalFeedback.showInfo(

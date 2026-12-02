@@ -6,7 +6,6 @@ import 'package:chopel_app/theme/components/hopal_card.dart';
 import 'package:chopel_app/theme/components/hopal_empty_state.dart';
 import 'package:chopel_app/theme/components/hopal_search_bar.dart';
 import 'package:chopel_app/theme/components/hopal_segmented_control.dart';
-import 'package:chopel_app/theme/components/hopal_button.dart';
 
 class Medication {
   final String id;
@@ -829,7 +828,7 @@ class _MedicationGuideScreenState extends State<MedicationGuideScreen> {
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text(
-                            contraindicationReason!,
+                            contraindicationReason,
                             style: TextStyle(color: AppTheme.criticalRed, fontWeight: FontWeight.bold, fontSize: 13.5, height: 1.4),
                           ),
                         ),

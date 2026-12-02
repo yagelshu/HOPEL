@@ -33,7 +33,7 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
               .map((m) => _attachBuiltInPhotoIfNeeded(Equipment.fromMap(Map<String, dynamic>.from(m as Map))))
               .toList();
           if (cachedItems.isNotEmpty) {
-            if (_needsSapCatalogMigration(cachedItems)) {
+            if (_needsSapCatalogMigration(cachedItems, prefs, unitId)) {
               final cachedImages = _readCachedImages(prefs, cacheKey);
               cachedItems = _buildSapMigratedItems(unitId, cachedItems, cachedImages);
               unawaited(_persistLocalCache(unitId, cachedItems));
@@ -47,7 +47,9 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
     return _loadEquipment();
   }
 
-  bool _needsSapCatalogMigration(List<Equipment> items) {
+  static String _sapMigrationFlagKey(String unitId) => 'sap_catalog_migrated_v82_$unitId';
+
+  bool _needsSapCatalogMigration(List<Equipment> items, SharedPreferences prefs, String unitId) {
     if (items.isEmpty) return false;
     final hasLegacyItems = items.any((e) =>
         e.name.contains('טופס 135') ||
@@ -59,11 +61,14 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
         e.name.contains('תחבושת שדה גדולה') ||
         e.name.contains('גליל פלסטר / נייר דביק') ||
         e.name == 'חוסם עורקים (CAT / סיליקון)');
+    if (hasLegacyItems) return true;
+    // Once migrated to v82, respect intentional user edits/deletions!
+    if (prefs.getBool(_sapMigrationFlagKey(unitId)) == true) return false;
     final hasV82Markers = items.any((e) => e.name.contains('חוסם עורקים גומי סיליקון')) &&
         items.any((e) => e.name.contains('אקטיק')) &&
         items.any((e) => e.name.contains('לייקופלסט')) &&
         items.any((e) => e.name.contains('תחבושת מטלין'));
-    return hasLegacyItems || !hasV82Markers;
+    return !hasV82Markers;
   }
 
   List<Equipment> _buildSapMigratedItems(
@@ -206,7 +211,7 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
       }).toList();
 
       // Auto-migrate any existing unit still holding the legacy pre-SAP equipment list to the official SAP standard!
-      if (items.isNotEmpty && _needsSapCatalogMigration(items)) {
+      if (items.isNotEmpty && _needsSapCatalogMigration(items, prefs, unitId)) {
         final oldBoxAndVestIds = items
             .where((e) => !e.isStationOrVehicle)
             .map((e) => e.id)
@@ -230,9 +235,12 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
                 .from('equipment')
                 .insert(newBoxAndVestRows);
           }
+          await prefs.setBool(_sapMigrationFlagKey(unitId), true);
         } catch (migErr) {
           debugPrint('SAP catalog cloud migration warning: $migErr');
         }
+      } else if (items.isNotEmpty) {
+        await prefs.setBool(_sapMigrationFlagKey(unitId), true);
       }
 
       // Auto-seed standard IDF equipment once for units that have 0 items yet

@@ -58,8 +58,8 @@ class AppTheme {
     onPrimaryGreen = const Color(0xFFFFFFFF);
     militaryOlive = const Color(0xFF525B54);
     successGreen = const Color(0xFF1E9E40);
-    warningAmber = const Color(0xFFD97706);
-    onWarningAmber = const Color(0xFFFFFFFF);
+    warningAmber = const Color(0xFFFF9F0A);
+    onWarningAmber = const Color(0xFF111827);
     criticalRed = const Color(0xFFDC2626);
     infoBlue = const Color(0xFF0284C7);
     borderSubtle = const Color(0x18000000);

@@ -55,12 +55,12 @@ class InventoryDispenseHelper {
     final lowerItem = itemName.toLowerCase();
     final lowerAlg = cleanAlg.toLowerCase();
 
-    if ((lowerAlg.contains('g6pd') || lowerAlg.contains('פול') || lowerAlg.contains('אופטלגין')) &&
-        (lowerItem.contains('אופטלגין') || lowerItem.contains('dipyrone'))) {
+    if ((lowerAlg.contains('g6pd') || lowerAlg.contains('פול') || lowerAlg.contains('אופטלגין') || lowerAlg.contains('דיפירון')) &&
+        (lowerItem.contains('אופטלגין') || lowerItem.contains('דיפירון') || lowerItem.contains('dipyrone'))) {
       return 'אסור לניפוק לחייל עם רגישות G6PD / אופטלגין!';
     }
-    if ((lowerAlg.contains('אקמול') || lowerAlg.contains('פראצטמול') || lowerAlg.contains('פרצטמול')) &&
-        (lowerItem.contains('אקמול') || lowerItem.contains('פראצטמול'))) {
+    if ((lowerAlg.contains('אקמול') || lowerAlg.contains('דקסמול') || lowerAlg.contains('פראצטמול') || lowerAlg.contains('פרצטמול')) &&
+        (lowerItem.contains('אקמול') || lowerItem.contains('דקסמול') || lowerItem.contains('פראצטמול'))) {
       return 'אסור לניפוק לחייל עם רגישות לאקמול / פראצטמול!';
     }
     if ((lowerAlg.contains('פניצילין') || lowerAlg.contains('מוקסיפן')) &&

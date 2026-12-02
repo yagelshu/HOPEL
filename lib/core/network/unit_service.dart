@@ -35,16 +35,8 @@ class UnitService {
       } catch (_) {}
     }
 
-    List<Map<String, dynamic>> catalog = [];
-    try {
-      final res = await _supabase.from('equipment_catalog').select();
-      catalog = List<Map<String, dynamic>>.from(res);
-    } catch (_) {}
-
-    final equipmentToInsert = DefaultEquipmentCatalog.buildRowsForUnit(
-      unitId,
-      catalogSource: catalog,
-    );
+    // Always seed directly from the official IDF SAP standard catalog (65 items)
+    final equipmentToInsert = DefaultEquipmentCatalog.buildRowsForUnit(unitId);
 
     if (equipmentToInsert.isNotEmpty) {
       await _supabase.from('equipment').insert(equipmentToInsert);
