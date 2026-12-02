@@ -488,10 +488,10 @@ void main() {
         EquipmentPhotoCatalog.resolveBuiltInPhoto('תחבושת אלסטית לבנה'),
         'assets/images/eq_elastic_bandage.png',
       );
-      // Verify silicone rubber tourniquet is NOT misassigned to CAT photo
+      // Verify silicone rubber tourniquet maps to its dedicated photo and CAT maps to CAT
       expect(
         EquipmentPhotoCatalog.resolveBuiltInPhoto('חוסם עורקים גומי סיליקון'),
-        isNull,
+        'assets/images/eq_silicone_tourniquet.png',
       );
       expect(
         EquipmentPhotoCatalog.resolveBuiltInPhoto('חוסם עורקים CAT'),
@@ -503,10 +503,9 @@ void main() {
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('טופס 135')), isFalse);
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('22G')), isFalse);
 
-      // Verify every SAP item (except silicone rubber tourniquet awaiting real photo) has an existing photo on disk
+      // Verify 100% photo coverage with zero exceptions: every SAP item has an existing photo on disk!
       for (final item in DefaultEquipmentCatalog.items) {
         final name = item['name'] as String;
-        if (name == 'חוסם עורקים גומי סיליקון') continue;
         final photoPath = EquipmentPhotoCatalog.resolveBuiltInPhoto(name);
         expect(photoPath, isNotNull, reason: 'Missing built-in photo mapping for SAP item: $name');
         expect(File(photoPath!).existsSync(), isTrue, reason: 'Asset file missing on disk for $name: $photoPath');

@@ -183,10 +183,13 @@ class EquipmentPhotoCatalog {
       return 'assets/images/eq_syringe_5ml.png';
     }
 
-    // 30. CAT Tourniquet (חוסם עורקים CAT - exclude silicone rubber tourniquet!)
-    if (!name.contains('גומי') &&
-        !name.contains('סיליקון') &&
-        (name.contains('חוסם עורקים') || name.contains('חוסמי עורקים') || name.contains('cat'))) {
+    // 30a. Silicone Rubber Arterial Tourniquet (חוסם עורקים גומי סיליקון)
+    if (name.contains('חוסם עורקים') && (name.contains('גומי') || name.contains('סיליקון'))) {
+      return 'assets/images/eq_silicone_tourniquet.png';
+    }
+
+    // 30b. CAT Tourniquet (חוסם עורקים CAT)
+    if (name.contains('חוסם עורקים') || name.contains('חוסמי עורקים') || name.contains('cat')) {
       return 'assets/images/eq_cat_tourniquet.png';
     }
 

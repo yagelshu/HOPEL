@@ -2,7 +2,7 @@
 // Guarantees 0ms local startup in zero-reception / congested cellular environments (concerts, outposts, field)
 // while updating seamlessly in the background when a new build is deployed.
 
-const CACHE_NAME = 'hopal-offline-shell-v82';
+const CACHE_NAME = 'hopal-offline-shell-v83';
 const CORE_SHELL_URLS = [
   './',
   './index.html',
