@@ -2089,27 +2089,25 @@ class _EquipmentListScreenState extends ConsumerState<EquipmentListScreen> {
                               fontWeight: FontWeight.bold,
                               color: AppTheme.textPrimary,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
+                            softWrap: true,
                           ),
                           const SizedBox(height: AppTheme.spacing4),
-                          Row(
+                          Wrap(
+                            spacing: AppTheme.spacing8,
+                            runSpacing: 4,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              Flexible(
-                                child: Text(
-                                  item.minimumRequired == 0
-                                      ? 'אין תקן (לפי צורך)'
-                                      : (item.name.contains('כפפות') && item.minimumRequired == 10
-                                          ? 'תקן: 10 זוגות (20 בודדות)'
-                                          : 'תקן: ${item.minimumRequired}'),
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: AppTheme.textSecondary,
-                                  ),
-                                  overflow: TextOverflow.ellipsis,
+                              Text(
+                                item.minimumRequired == 0
+                                    ? 'אין תקן קבוע'
+                                    : (item.name.contains('כפפות') && item.minimumRequired == 10
+                                        ? 'תקן: 10 זוגות (20 בודדות)'
+                                        : 'תקן: ${item.minimumRequired}'),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppTheme.textSecondary,
                                 ),
                               ),
-                              const SizedBox(width: AppTheme.spacing8),
                               HopalStatusBadge(label: statusText, icon: statusIcon, variant: variant),
                             ],
                           ),

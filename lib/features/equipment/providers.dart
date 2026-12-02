@@ -54,11 +54,16 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
         e.name.contains('ונפלון כחול 22G') ||
         e.name == 'כדורי אימודיום' ||
         e.name.contains('בקבוקוני פולידין וסביעור') ||
-        e.name.contains('ארגז עזרה ראשונה (הקופסה עצמה)'));
-    final hasNewSapMarker = items.any((e) =>
-        e.name.contains('טופס 530') ||
-        e.name.contains('פיוריטבס'));
-    return hasLegacyItems || !hasNewSapMarker;
+        e.name.contains('ארגז עזרה ראשונה (הקופסה עצמה)') ||
+        e.name.contains('תחבושת פולין') ||
+        e.name.contains('תחבושת שדה גדולה') ||
+        e.name.contains('גליל פלסטר / נייר דביק') ||
+        e.name == 'חוסם עורקים (CAT / סיליקון)');
+    final hasV82Markers = items.any((e) => e.name.contains('חוסם עורקים גומי סיליקון')) &&
+        items.any((e) => e.name.contains('אקטיק')) &&
+        items.any((e) => e.name.contains('לייקופלסט')) &&
+        items.any((e) => e.name.contains('תחבושת מטלין'));
+    return hasLegacyItems || !hasV82Markers;
   }
 
   List<Equipment> _buildSapMigratedItems(
@@ -651,10 +656,10 @@ class EquipmentNotifier extends AsyncNotifier<List<Equipment>> {
     final currentList = List<Equipment>.from(state.value ?? const []);
 
     const baseVehicleItems = [
-      {'name': 'חוסם עורקים (CAT / סיליקון)', 'item_type': 'קבוע', 'qty': 2},
+      {'name': 'חוסם עורקים CAT', 'item_type': 'קבוע', 'qty': 2},
       {'name': 'תחבושת אישית', 'item_type': 'מתכלה', 'qty': 4},
       {'name': 'תחבושת קרליקס / גזה דחוסה', 'item_type': 'קבוע', 'qty': 2},
-      {'name': 'תחבושת המוסטטית לעצירת דימומים (10×10)', 'item_type': 'קבוע', 'qty': 1},
+      {'name': 'תחבושת המוסטטית לעצירת דימומים / קומבאט גאז (10×10)', 'item_type': 'קבוע', 'qty': 1},
       {'name': 'שמיכת הצלה (מילוט)', 'item_type': 'קבוע', 'qty': 2},
       {'name': 'משולשי בד', 'item_type': 'מתכלה', 'qty': 2},
       {'name': 'מספריים לחומר ע"ר (מלע"כ)', 'item_type': 'קבוע', 'qty': 1},

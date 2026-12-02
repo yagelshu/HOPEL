@@ -455,12 +455,12 @@ void main() {
       final boxItems = DefaultEquipmentCatalog.items.where((i) => i['category'] == 'ארגז חופל').toList();
       final vestItems = DefaultEquipmentCatalog.items.where((i) => i['category'] == 'וסט חובש').toList();
 
-      // 25 expendables + 7 durables in company box = 32 items
-      expect(boxItems.length, 32);
-      // 17 expendables + 13 durables in medic vest = 30 items
-      expect(vestItems.length, 30);
+      // 26 expendables + 7 durables in company box = 33 items
+      expect(boxItems.length, 33);
+      // 18 expendables + 14 durables in medic vest = 32 items
+      expect(vestItems.length, 32);
 
-      // Verify specific SAP standards & corrections
+      // Verify specific SAP standards & Build 82 refinements
       final boxAcamol = boxItems.firstWhere((i) => (i['name'] as String).contains('פראצטמול'));
       expect(boxAcamol['minimum_required'], 100);
 
@@ -473,14 +473,40 @@ void main() {
       final boxSunscreen = boxItems.firstWhere((i) => i['name'] == 'קרם הגנה');
       expect(boxSunscreen['minimum_required'], 0);
 
+      expect(boxItems.any((i) => i['name'] == 'סוכריית אקטיק (Actiq)'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'סוכריית אקטיק (Actiq)'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'חוסם עורקים CAT'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'חוסם עורקים גומי סיליקון'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'תחבושת אלסטית לבנה'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'תחבושת נגד כוויה / תחבושת מטלין'), isTrue);
+      expect(vestItems.any((i) => i['name'] == 'תחבושת המוסטטית לעצירת דימומים / קומבאט גאז (10×10)'), isTrue);
+      expect(boxItems.any((i) => (i['name'] as String).contains('מיקרופור / לייקופלסט')), isTrue);
+      expect(boxItems.any((i) => (i['name'] as String).contains('תחבושת גאזה / אגד')), isTrue);
+
+      // Verify elastic white bandage maps to elastic bandage photo, NOT personal bandage!
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('תחבושת אלסטית לבנה'),
+        'assets/images/eq_elastic_bandage.png',
+      );
+      // Verify silicone rubber tourniquet is NOT misassigned to CAT photo
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('חוסם עורקים גומי סיליקון'),
+        isNull,
+      );
+      expect(
+        EquipmentPhotoCatalog.resolveBuiltInPhoto('חוסם עורקים CAT'),
+        'assets/images/eq_cat_tourniquet.png',
+      );
+
       final boxForm530 = boxItems.where((i) => (i['name'] as String).contains('טופס 530'));
       expect(boxForm530, isNotEmpty);
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('טופס 135')), isFalse);
       expect(DefaultEquipmentCatalog.items.any((i) => (i['name'] as String).contains('22G')), isFalse);
 
-      // Verify 100% photo coverage: every single SAP item has a real photo and the asset file exists on disk!
+      // Verify every SAP item (except silicone rubber tourniquet awaiting real photo) has an existing photo on disk
       for (final item in DefaultEquipmentCatalog.items) {
         final name = item['name'] as String;
+        if (name == 'חוסם עורקים גומי סיליקון') continue;
         final photoPath = EquipmentPhotoCatalog.resolveBuiltInPhoto(name);
         expect(photoPath, isNotNull, reason: 'Missing built-in photo mapping for SAP item: $name');
         expect(File(photoPath!).existsSync(), isTrue, reason: 'Asset file missing on disk for $name: $photoPath');

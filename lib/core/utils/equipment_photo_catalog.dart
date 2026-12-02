@@ -25,10 +25,8 @@ class EquipmentPhotoCatalog {
       return 'assets/images/eq_compressed_gauze.jpg';
     }
 
-    // 4. Abdominal / Large Field Bandage (תחבושת אלסטית לבנה / תחבושת שדה גדולה / תחבושת בטן)
-    if (name.contains('תחבושת בטן') ||
-        name.contains('תחבושת שדה גדולה') ||
-        name.contains('לבטן')) {
+    // 4. Abdominal Bandage (תחבושת בטן)
+    if (name.contains('תחבושת בטן') || name.contains('לבטן')) {
       return 'assets/images/eq_abdominal_bandage.png';
     }
 
@@ -40,8 +38,9 @@ class EquipmentPhotoCatalog {
       return 'assets/images/eq_first_care_bandage.jpg';
     }
 
-    // 6. Micropore Surgical Tape Roll (גליל פלסטר / נייר דביק / מיקרופור)
+    // 6. Micropore / Leukoplast Surgical Tape Roll (מיקרופור / לייקופלסט / גליל פלסטר / נייר דביק)
     if (name.contains('מיקרופור') ||
+        name.contains('לייקופלסט') ||
         name.contains('גליל פלסטר') ||
         name.contains('נייר דביק') ||
         name.contains('גלילי פלסטר')) {
@@ -184,8 +183,10 @@ class EquipmentPhotoCatalog {
       return 'assets/images/eq_syringe_5ml.png';
     }
 
-    // 30. CAT Tourniquet (חוסם עורקים CAT / חוסמי עורקים)
-    if (name.contains('חוסם עורקים') || name.contains('חוסמי עורקים') || name.contains('cat')) {
+    // 30. CAT Tourniquet (חוסם עורקים CAT - exclude silicone rubber tourniquet!)
+    if (!name.contains('גומי') &&
+        !name.contains('סיליקון') &&
+        (name.contains('חוסם עורקים') || name.contains('חוסמי עורקים') || name.contains('cat'))) {
       return 'assets/images/eq_cat_tourniquet.png';
     }
 
