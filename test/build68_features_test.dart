@@ -103,21 +103,29 @@ void main() {
       expect((await BattalionStaffService.loadGroup(BattalionStaffService.groupMatab)).length, 3);
       expect((await BattalionStaffService.loadGroup(BattalionStaffService.groupHogad)).length, 2);
 
-      // Switch Matab on-duty to paramedic
+      // Mark paramedic as ALSO on duty -> both doctor m1 and paramedic m3 are on duty simultaneously
       await BattalionStaffService.setOnDuty('m3', BattalionStaffService.groupMatab);
-      final activeMatab = await BattalionStaffService.getActiveContact(BattalionStaffService.groupMatab);
-      expect(activeMatab!.id, 'm3');
-      expect(activeMatab.role, 'פראמדיק');
+      final activeMatabs = await BattalionStaffService.getActiveContacts(BattalionStaffService.groupMatab);
+      expect(activeMatabs.length, 2);
+      expect(activeMatabs.map((c) => c.id), containsAll(['m1', 'm3']));
+
+      // Toggle doctor m1 off duty -> only paramedic m3 remains on duty
+      await BattalionStaffService.toggleOnDuty('m1', BattalionStaffService.groupMatab);
+      final activeMatabsAfterToggle = await BattalionStaffService.getActiveContacts(BattalionStaffService.groupMatab);
+      expect(activeMatabsAfterToggle.length, 1);
+      expect(activeMatabsAfterToggle.first.id, 'm3');
+      expect(activeMatabsAfterToggle.first.role, 'פראמדיק');
 
       // Ensure Hogad on-duty was not affected
       final activeHogad = await BattalionStaffService.getActiveContact(BattalionStaffService.groupHogad);
       expect(activeHogad!.id, 'h1');
 
-      // Switch Hogad on-duty to backup hogad
+      // Switch Hogad on-duty to backup hogad (single-active behavior preserved for Hogad)
       await BattalionStaffService.setOnDuty('h2', BattalionStaffService.groupHogad);
-      final updatedHogad = await BattalionStaffService.getActiveContact(BattalionStaffService.groupHogad);
-      expect(updatedHogad!.id, 'h2');
-      expect(updatedHogad.role, 'מחליף חוג"ד');
+      final activeHogads = await BattalionStaffService.getActiveContacts(BattalionStaffService.groupHogad);
+      expect(activeHogads.length, 1);
+      expect(activeHogads.first.id, 'h2');
+      expect(activeHogads.first.role, 'מחליף חוג"ד');
     });
 
     test('applies cloud config payload and merges contacts', () async {

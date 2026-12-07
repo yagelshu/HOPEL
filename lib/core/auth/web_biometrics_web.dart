@@ -52,7 +52,7 @@ void _ensureBridgeInstalled() {
       var challenge = new Uint8Array(32);
       window.crypto.getRandomValues(challenge);
       var userBytes = new TextEncoder().encode(userId || 'hopal-user');
-      var rpObj = { name: 'HOPAL - חופ"ל', id: window.location.hostname };
+      var rpObj = { name: 'HOPEL - חופ"ל', id: window.location.hostname };
       var userObj = {
         id: userBytes,
         name: userName || 'חופ"ל',

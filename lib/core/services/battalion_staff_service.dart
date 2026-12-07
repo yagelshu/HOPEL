@@ -150,6 +150,8 @@ class BattalionStaffService {
     return list;
   }
 
+  static bool allowsMultipleOnDuty(String group) => group == groupMatab;
+
   static Future<List<StaffContact>> loadGroup(String group) async {
     final all = await loadAll();
     final filtered = all.where((c) => c.group == group).toList();
@@ -162,19 +164,29 @@ class BattalionStaffService {
     return filtered;
   }
 
-  static Future<StaffContact?> getActiveContact(String group) async {
+  static Future<List<StaffContact>> getActiveContacts(String group) async {
     final groupList = await loadGroup(group);
-    if (groupList.isEmpty) return null;
-    return groupList.where((c) => c.isOnDuty).firstOrNull ?? groupList.first;
+    if (groupList.isEmpty) return [];
+    final onDuty = groupList.where((c) => c.isOnDuty).toList();
+    return onDuty.isNotEmpty ? onDuty : [groupList.first];
+  }
+
+  static Future<StaffContact?> getActiveContact(String group) async {
+    final activeList = await getActiveContacts(group);
+    return activeList.firstOrNull;
   }
 
   static Future<void> upsertContact(StaffContact contact) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await loadAll();
+    final multiAllowed = allowsMultipleOnDuty(contact.group);
 
-    // If this contact is marked on-duty, or is the first in its group, handle on-duty flags
+    // For single-active groups (Hogad), ensure one active contact.
+    // For multi-active groups (Matab), allow multiple doctors/paramedics on duty simultaneously.
     final groupPeers = all.where((c) => c.group == contact.group && c.id != contact.id).toList();
-    final shouldBeOnDuty = contact.isOnDuty || groupPeers.isEmpty || !groupPeers.any((c) => c.isOnDuty);
+    final shouldBeOnDuty = multiAllowed
+        ? (contact.isOnDuty || groupPeers.isEmpty)
+        : (contact.isOnDuty || groupPeers.isEmpty || !groupPeers.any((c) => c.isOnDuty));
 
     final updated = <StaffContact>[];
     bool found = false;
@@ -183,7 +195,7 @@ class BattalionStaffService {
       if (existing.id == contact.id) {
         updated.add(contact.copyWith(isOnDuty: shouldBeOnDuty, updatedAt: DateTime.now()));
         found = true;
-      } else if (existing.group == contact.group && shouldBeOnDuty) {
+      } else if (!multiAllowed && existing.group == contact.group && shouldBeOnDuty) {
         updated.add(existing.copyWith(isOnDuty: false));
       } else {
         updated.add(existing);
@@ -200,9 +212,28 @@ class BattalionStaffService {
   static Future<void> setOnDuty(String id, String group) async {
     final prefs = await SharedPreferences.getInstance();
     final all = await loadAll();
+    final multiAllowed = allowsMultipleOnDuty(group);
     final updated = all.map((c) {
       if (c.group != group) return c;
+      if (multiAllowed) {
+        if (c.id == id) return c.copyWith(isOnDuty: true, updatedAt: DateTime.now());
+        return c;
+      }
       return c.copyWith(isOnDuty: c.id == id, updatedAt: DateTime.now());
+    }).toList();
+    await _saveAllInternal(prefs, updated, syncToCloud: true);
+  }
+
+  static Future<void> toggleOnDuty(String id, String group) async {
+    if (!allowsMultipleOnDuty(group)) {
+      await setOnDuty(id, group);
+      return;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    final all = await loadAll();
+    final updated = all.map((c) {
+      if (c.group != group || c.id != id) return c;
+      return c.copyWith(isOnDuty: !c.isOnDuty, updatedAt: DateTime.now());
     }).toList();
     await _saveAllInternal(prefs, updated, syncToCloud: true);
   }
@@ -296,8 +327,9 @@ class BattalionStaffService {
 
     if (mergedCount > 0) {
       final resultList = mapById.values.toList();
-      // Normalize on-duty so each group has at most 1 on-duty (picking most recently updated on-duty)
+      // Normalize on-duty only for single-active groups (Hogad); Matab supports multiple on-duty simultaneously
       for (final grp in [groupMatab, groupHogad]) {
+        if (allowsMultipleOnDuty(grp)) continue;
         final onDutyInGroup = resultList.where((c) => c.group == grp && c.isOnDuty).toList();
         if (onDutyInGroup.length > 1) {
           onDutyInGroup.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));

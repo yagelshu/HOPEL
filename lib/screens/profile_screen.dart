@@ -54,6 +54,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String _doctorPhone = '';
   String _doctorRole = 'רופא';
   int _matabCount = 0;
+  int _matabOnDutyCount = 0;
+  String _matabOnDutySummary = '';
   String _hogadName = '';
   String _hogadPhone = '';
   String _hogadRole = 'חוג"ד';
@@ -101,7 +103,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _loadDoctorSettings() async {
     final matabList = await BattalionStaffService.loadGroup(BattalionStaffService.groupMatab);
     final hogadList = await BattalionStaffService.loadGroup(BattalionStaffService.groupHogad);
-    final activeMatab = matabList.where((c) => c.isOnDuty).firstOrNull ?? matabList.firstOrNull;
+    final onDutyMatabs = matabList.where((c) => c.isOnDuty).toList();
+    final activeMatab = onDutyMatabs.firstOrNull ?? matabList.firstOrNull;
     final activeHogad = hogadList.where((c) => c.isOnDuty).firstOrNull ?? hogadList.firstOrNull;
 
     if (mounted) {
@@ -110,6 +113,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         _doctorPhone = activeMatab?.phone ?? '';
         _doctorRole = activeMatab?.role ?? 'רופא';
         _matabCount = matabList.length;
+        _matabOnDutyCount = onDutyMatabs.length;
+        _matabOnDutySummary = onDutyMatabs
+            .map((c) => c.name.trim().isNotEmpty ? c.name.trim() : c.role)
+            .join(', ');
         _hogadName = activeHogad?.name ?? '';
         _hogadPhone = activeHogad?.phone ?? '';
         _hogadRole = activeHogad?.role ?? 'חוג"ד';
@@ -541,7 +548,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'אנחנו מעדכנים ומשפרים את HOPAL באופן רציף עבורכם. בחר את דרך יצירת הקשר הנוחה לך:',
+            'אנחנו מעדכנים ומשפרים את HOPEL באופן רציף עבורכם. בחר את דרך יצירת הקשר הנוחה לך:',
             style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4),
           ),
           const SizedBox(height: AppTheme.spacing16),
@@ -1077,7 +1084,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 final unitLabel = user?.unitName ?? 'הפלוגה שלנו';
                                 final message =
                                     'אהלן צוות רפואה ($unitLabel)! 🩺\n'
-                                    'לקראת התעסוקה הקרובה אנחנו עוברים לנהל את הפניות הרפואיות, המצבת וכשירות הווסטים באפליקציית *חופ"ל (HOPAL)*.\n\n'
+                                    'לקראת התעסוקה הקרובה אנחנו עוברים לנהל את הפניות הרפואיות, המצבת וכשירות הווסטים באפליקציית *חופ"ל (HOPEL)*.\n\n'
                                     '🔗 *קישור לכניסה והתקנה מהירה:*\n'
                                     '${AuthService.defaultWebRedirectUrl}\n\n'
                                     '🔑 *קוד ההצטרפות הפלוגתי שלנו:* *${user!.unitJoinCode}*\n\n'
@@ -1098,7 +1105,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               onPressed: () async {
                                 const message =
                                     'אהלן חופ"לים! 🩺\n'
-                                    'לקראת התעסוקה הקרובה בנינו מערכת ייעודית לחופ"ל ולצוותי הרפואה במילואים – *חופ"ל (HOPAL)*.\n\n'
+                                    'לקראת התעסוקה הקרובה בנינו מערכת ייעודית לחופ"ל ולצוותי הרפואה במילואים – *חופ"ל (HOPEL)*.\n\n'
                                     'מה יש במערכת?\n'
                                     '• ניהול פניות רפואיות פלוגתי, תיק רפואי אישי לכל חייל ומעקב רגישויות (G6PD/אלרגיות).\n'
                                     '• *מסדר מט"ב יומי* ותורנויות רופאים/פראמדיקים וחוג"ד עם שליחה אוטומטית לוואטסאפ.\n'
@@ -1117,23 +1124,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                           ),
                         ],
-                      ),
-                      const SizedBox(height: AppTheme.spacing8),
-                      HopalButton(
-                        label: 'פתח דף נחיתה שיווקי להצגה והפצה בגדוד (עם הלוגו)',
-                        icon: LucideIcons.sparkles,
-                        variant: HopalButtonVariant.secondary,
-                        isExpanded: true,
-                        onPressed: () async {
-                          final promoUri = Uri.parse('${AuthService.defaultWebRedirectUrl}promo.html');
-                          if (await canLaunchUrl(promoUri)) {
-                            await launchUrl(promoUri, mode: LaunchMode.externalApplication);
-                          } else {
-                            await SharePlus.instance.share(
-                              ShareParams(text: '${AuthService.defaultWebRedirectUrl}promo.html'),
-                            );
-                          }
-                        },
                       ),
                     ],
 
@@ -1253,11 +1243,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           HopalListTile(
                             title: const Text('סגל מט"ב – רופאים ופראמדיקים (WhatsApp)'),
                             subtitle: Text(
-                              _doctorPhone.isNotEmpty
-                                  ? 'בתורנות: ${_doctorName.isNotEmpty ? '$_doctorName ($_doctorRole)' : _doctorRole} • $_doctorPhone${_matabCount > 1 ? ' (סה"כ $_matabCount בתורנות)' : ''}'
-                                  : 'טרם הוגדר רופא / פראמדיק (לחץ להגדרה)',
+                              _matabOnDutyCount > 1
+                                  ? '$_matabOnDutyCount בתורנות כעת: $_matabOnDutySummary'
+                                  : (_matabOnDutyCount == 1
+                                      ? 'בתורנות: ${_doctorName.isNotEmpty ? '$_doctorName ($_doctorRole)' : _doctorRole} • $_doctorPhone${_matabCount > 1 ? ' (+${_matabCount - 1} בסגל)' : ''}'
+                                      : (_matabCount > 0
+                                          ? '$_matabCount רשומים בסגל • לא סומן תורן כעת'
+                                          : 'טרם הוגדר רופא / פראמדיק (לחץ להגדרה)')),
                               style: TextStyle(
-                                color: _doctorPhone.isNotEmpty ? AppTheme.primaryGreen : AppTheme.warningAmber,
+                                color: _matabOnDutyCount > 0 ? AppTheme.primaryGreen : AppTheme.warningAmber,
                                 fontSize: 13,
                               ),
                             ),
@@ -1393,7 +1387,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             onTap: () {
                               HopalBottomSheet.show(
                                 context: context,
-                                title: 'אודות HOPAL',
+                                title: 'אודות HOPEL',
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.stretch,

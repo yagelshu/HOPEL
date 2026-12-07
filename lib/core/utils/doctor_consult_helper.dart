@@ -165,28 +165,46 @@ class DoctorConsultHelper {
       title: 'בחירת מט"ב להתייעצות (WhatsApp)',
       child: StatefulBuilder(
         builder: (sheetCtx, setSheetState) {
-          final active = currentList.where((c) => c.isOnDuty).firstOrNull ?? currentList.first;
+          final onDutyList = currentList.where((c) => c.isOnDuty).toList();
+          final primaryActive = onDutyList.firstOrNull ?? currentList.first;
 
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'בחר את הרופא או הפראמדיק התורן לשליחת הפנייה (או לחץ על סמל התורנות להחלפת תורן פעיל):',
+                onDutyList.length > 1
+                    ? 'יש כעת ${onDutyList.length} אנשי מט"ב בתורנות בגזרה. בחר למי לשלוח את הפנייה ב-WhatsApp:'
+                    : 'בחר את הרופא או הפראמדיק לשליחת הפנייה (ניתן לסמן מספר אנשי מט"ב בתורנות בו-זמנית):',
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4),
               ),
               const SizedBox(height: AppTheme.spacing16),
-              HopalButton(
-                label: 'שלח לתורן הפעיל: ${active.displayLabel}',
-                icon: LucideIcons.messageCircle,
-                onPressed: () async {
-                  Navigator.pop(sheetCtx);
-                  await _launchWhatsAppForPhone(context, active.phone, message, imagePath);
-                },
-              ),
-              const SizedBox(height: AppTheme.spacing16),
+              if (onDutyList.length <= 1) ...[
+                HopalButton(
+                  label: 'שלח לתורן הפעיל: ${primaryActive.displayLabel}',
+                  icon: LucideIcons.messageCircle,
+                  onPressed: () async {
+                    Navigator.pop(sheetCtx);
+                    await _launchWhatsAppForPhone(context, primaryActive.phone, message, imagePath);
+                  },
+                ),
+                const SizedBox(height: AppTheme.spacing16),
+              ] else ...[
+                ...onDutyList.map((activeContact) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: HopalButton(
+                        label: 'שלח לתורן: ${activeContact.displayLabel}',
+                        icon: LucideIcons.messageCircle,
+                        onPressed: () async {
+                          Navigator.pop(sheetCtx);
+                          await _launchWhatsAppForPhone(context, activeContact.phone, message, imagePath);
+                        },
+                      ),
+                    )),
+                const SizedBox(height: AppTheme.spacing8),
+              ],
               Text(
-                'כל צוות המט"ב בגדוד:',
+                'כל צוות המט"ב בגזרה (${currentList.length}):',
                 style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
@@ -263,30 +281,33 @@ class DoctorConsultHelper {
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (!contact.isOnDuty)
-                          TextButton(
-                            style: TextButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                            ),
-                            onPressed: () async {
-                              await BattalionStaffService.setOnDuty(
-                                contact.id,
-                                BattalionStaffService.groupMatab,
-                              );
-                              final refreshed = await BattalionStaffService.loadGroup(
-                                BattalionStaffService.groupMatab,
-                              );
-                              onContactUpdated?.call();
-                              setSheetState(() {
-                                currentList = refreshed;
-                              });
-                            },
-                            child: Text(
-                              'הגדר כתורן',
-                              style: TextStyle(color: AppTheme.primaryGreen, fontSize: 11, fontWeight: FontWeight.bold),
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: () async {
+                            await BattalionStaffService.toggleOnDuty(
+                              contact.id,
+                              BattalionStaffService.groupMatab,
+                            );
+                            final refreshed = await BattalionStaffService.loadGroup(
+                              BattalionStaffService.groupMatab,
+                            );
+                            onContactUpdated?.call();
+                            setSheetState(() {
+                              currentList = refreshed;
+                            });
+                          },
+                          child: Text(
+                            contact.isOnDuty ? 'הסר תורנות' : 'סמן כתורן',
+                            style: TextStyle(
+                              color: contact.isOnDuty ? AppTheme.textSecondary : AppTheme.primaryGreen,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
+                        ),
                         IconButton(
                           icon: Icon(LucideIcons.send, size: 18, color: AppTheme.primaryGreen),
                           tooltip: 'שלח ב-WhatsApp',
@@ -487,7 +508,7 @@ class DoctorConsultHelper {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'הגדר את צוות המט"ב של הגדוד (רופאים ופראמדיקים שעושים תורנות). סמן מי נמצא כעת בתורנות כדי שפניות ודוחות יופנו אליו במהירות.',
+                  'הגדר את צוות המט"ב בגזרה (רופאים ופראמדיקים). ניתן לסמן מספר אנשי מט"ב בתורנות בו-זמנית — בעת שליחת פנייה תוכל לבחור ביניהם בלחיצה.',
                   style: TextStyle(color: AppTheme.textSecondary, fontSize: 13, height: 1.4),
                 ),
                 const SizedBox(height: AppTheme.spacing16),
@@ -582,21 +603,24 @@ class DoctorConsultHelper {
                               ],
                             ),
                           ),
-                          if (!c.isOnDuty)
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                              ),
-                              onPressed: () async {
-                                await BattalionStaffService.setOnDuty(c.id, BattalionStaffService.groupMatab);
-                                await reload();
-                              },
-                              child: Text(
-                                'סמן כתורן',
-                                style: TextStyle(color: AppTheme.primaryGreen, fontSize: 11, fontWeight: FontWeight.bold),
+                          TextButton(
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: () async {
+                              await BattalionStaffService.toggleOnDuty(c.id, BattalionStaffService.groupMatab);
+                              await reload();
+                            },
+                            child: Text(
+                              c.isOnDuty ? 'הסר תורנות' : 'סמן כתורן',
+                              style: TextStyle(
+                                color: c.isOnDuty ? AppTheme.textSecondary : AppTheme.primaryGreen,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
+                          ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
                             icon: Icon(LucideIcons.pencil, size: 16, color: AppTheme.textSecondary),

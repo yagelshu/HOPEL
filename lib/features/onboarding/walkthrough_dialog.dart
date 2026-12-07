@@ -15,7 +15,7 @@ class _WalkthroughDialogState extends State<WalkthroughDialog> {
 
   final List<Map<String, dynamic>> _pages = [
     {
-      'title': 'ברוך הבא ל-HOPAL!',
+      'title': 'ברוך הבא ל-HOPEL!',
       'description': 'האפליקציה נועדה לעזור לך לנהל את הפעילות הרפואית בפלוגה בצורה קלה ומהירה. בוא נעשה סיבוב היכרות קצר.',
       'icon': LucideIcons.shieldCheck,
       'color': AppTheme.primaryGreen,
