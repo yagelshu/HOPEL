@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chopel_app/core/services/battalion_staff_service.dart';
 import 'package:chopel_app/core/services/csv_export_service.dart';
+import 'package:chopel_app/core/services/deployment_summary_service.dart';
 import 'package:chopel_app/core/utils/default_equipment_catalog.dart';
 import 'package:chopel_app/core/utils/equipment_photo_catalog.dart';
 import 'package:chopel_app/core/utils/equipment_visual_helper.dart';
@@ -590,6 +591,87 @@ void main() {
       // Reset to dark mode after test
       AppTheme.setDarkMode();
       expect(AppTheme.isLight, isFalse);
+    });
+
+    test('DeploymentSummaryService computes full post-deployment analytics and WhatsApp report', () {
+      final soldiers = [
+        {'id': 's1', 'name': 'נועם כהן', 'platoon': '1'},
+        {'id': 's2', 'name': 'עומר לוי', 'platoon': 'מחלקה 2'},
+      ];
+      final cases = [
+        {
+          'id': 'c1',
+          'soldier_id': 's1',
+          'category': 'בדיקת מט"ב',
+          'severity': 'דחוף',
+          'description': 'חום גבוה 39.2\n💊 נופק מהמלאי: אקמול 500 מ"ג (x4), סטרפסילס (x6)',
+          'created_date': '2026-11-05T10:00:00.000',
+        },
+        {
+          'id': 'c2',
+          'soldier_id': 's1',
+          'category': 'שגרת מרפאה',
+          'severity': 'שגרה',
+          'description': 'כאב ראש קל\n💊 נופק מהמלאי: אקמול 500 מ"ג (x2)',
+          'created_date': '2026-11-06T12:00:00.000',
+        },
+        {
+          'id': 'c3',
+          'soldier_id': 's2',
+          'category': 'חבלה',
+          'severity': 'שגרה',
+          'description': 'שפשוף בברך\n💊 נופק מהמלאי: פדי גזה סטריליים (x3)',
+          'created_date': '2026-11-07T15:00:00.000',
+        },
+      ];
+      final equipment = [
+        {'name': 'פראצטמול / אקמול טבליות (500 מ"ג)', 'quantity': 80, 'minimum_required': 100, 'status': 'LOW'},
+        {'name': 'תחבושת אישית', 'quantity': 2, 'minimum_required': 2, 'status': 'IN_STOCK'},
+        {'name': 'קרם הגנה', 'quantity': 0, 'minimum_required': 0, 'status': 'IN_STOCK'},
+      ];
+
+      final stats = DeploymentSummaryService.computeStats(
+        cases: cases,
+        soldiers: soldiers,
+        equipment: equipment,
+        startDate: DateTime(2026, 11, 1),
+        endDate: DateTime(2026, 11, 30),
+        lessonsLearned: 'להביא עוד חבילות אקמול וסטרפסילס מראש.',
+      );
+
+      expect(stats['totalCases'], 3);
+      expect(stats['uniqueSoldiersTreated'], 2);
+      expect(stats['matabReferrals'], 1);
+      expect(stats['urgentCasesCount'], 1);
+      expect(stats['durationDays'], 30);
+
+      // Sunscreen (minimum_required == 0) is excluded from standardized equipment totals
+      expect(stats['totalEquipment'], 2);
+      expect(stats['missingEquipment'], 1);
+      expect((stats['missingItems'] as List).first['deficit'], 20);
+
+      // Platoons breakdown
+      final platoons = stats['platoons'] as List;
+      expect(platoons.first['name'], 'מחלקה 1');
+      expect(platoons.first['count'], 2);
+
+      // Dispensed items aggregation
+      final dispensed = stats['dispensedItems'] as List;
+      final acamolDispensed = dispensed.firstWhere((d) => d['name'] == 'אקמול 500 מ"ג');
+      expect(acamolDispensed['quantity'], 6);
+
+      // Commander-ready WhatsApp report
+      final report = DeploymentSummaryService.buildWhatsAppSummaryReport(
+        deploymentName: 'קו איו"ש',
+        stats: stats,
+        unitName: 'פלוגה ב',
+      );
+      expect(report, contains('דו"ח סיכום רפואי – סיום תעסוקה'));
+      expect(report, contains('קו איו"ש'));
+      expect(report, contains('מחלקה 1: 2'));
+      expect(report, contains('אקמול 500 מ"ג: 6'));
+      expect(report, contains('להביא עוד חבילות אקמול'));
+      expect(report, contains('HOPEL'));
     });
   });
 }

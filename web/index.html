@@ -263,7 +263,7 @@
                   localStorage.setItem('hopal_active_build', remoteBuild);
                   sessionStorage.setItem('hopal_reloaded_build', remoteBuild);
                   if ('caches' in window) {
-                    var cache = await caches.open('hopal-offline-shell-v85');
+                    var cache = await caches.open('hopal-offline-shell-v86');
                     await cache.put('flutter_bootstrap.js?v=' + remoteBuild, bootRes.clone());
                     await cache.put('flutter_bootstrap.js', bootRes.clone());
                     await cache.put('main.dart.js?v=' + remoteBuild, mainRes.clone());
@@ -279,6 +279,6 @@
       } catch (_) {}
     })();
   </script>
-  <script src="flutter_bootstrap.js?v=85" async=""></script>
+  <script src="flutter_bootstrap.js?v=86" async=""></script>
 
 </body></html>

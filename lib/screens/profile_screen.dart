@@ -20,6 +20,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:chopel_app/theme/theme_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:chopel_app/core/database/database_service.dart';
+import 'package:chopel_app/features/profile/deployment_archive_screen.dart';
 import 'package:chopel_app/features/profile/deployment_summary_screen.dart';
 import 'package:chopel_app/screens/user_manual_screen.dart';
 import 'package:chopel_app/features/profile/soldiers_management_screen.dart';
@@ -511,6 +512,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       HopalFeedback.showInfo(context, 'מסנכרן נתונים מול הענן...');
                       try {
                         await SyncEngine().runSyncWorker();
+                        if (await DraftService.hasDrafts()) {
+                          await DraftService.syncDrafts();
+                        }
                         final prefs = await SharedPreferences.getInstance();
                         await prefs.setString('last_sync_timestamp', DateTime.now().toIso8601String());
 
@@ -528,6 +532,55 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                           HopalFeedback.showError(context, AppErrorHelper.toHebrew(e, fallback: 'שגיאה בסנכרון הנתונים מול השרת.'));
                         }
                       }
+                    },
+                  ),
+                  const SizedBox(height: AppTheme.spacing20),
+                  Divider(color: AppTheme.borderSubtle),
+                  const SizedBox(height: AppTheme.spacing8),
+                  Text(
+                    'כלי עבודה לשטח ללא קליטה (מתקדם):',
+                    style: TextStyle(color: AppTheme.textSecondary, fontSize: 12, fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: AppTheme.spacing8),
+                  HopalListTile(
+                    title: const Text('דחיפת טיוטות אופליין'),
+                    subtitle: Text(
+                      pendingDrafts > 0
+                          ? '$pendingDrafts פניות שנשמרו ללא קליטה ממתינות לשליחה'
+                          : 'שלח ידנית פניות שנשמרו במכשיר כשלא הייתה קליטה',
+                    ),
+                    leadingIcon: LucideIcons.cloudLightning,
+                    onTap: () async {
+                      final hasDrafts = await DraftService.hasDrafts();
+                      if (!hasDrafts) {
+                        if (context.mounted) HopalFeedback.showSuccess(context, 'אין טיוטות שממתינות לסנכרון');
+                        return;
+                      }
+                      if (context.mounted) HopalFeedback.showInfo(context, 'מסנכרן טיוטות מול השרת...');
+                      final count = await DraftService.syncDrafts();
+                      await _loadSyncSummary();
+                      if (context.mounted) {
+                        if (count > 0) {
+                          Navigator.pop(context);
+                          HopalFeedback.showSuccess(context, '$count טיוטות סונכרנו בהצלחה!');
+                          ref.read(medicalCasesProvider.notifier).refresh();
+                        } else {
+                          HopalFeedback.showError(context, 'שגיאה בסנכרון. אנא ודא שיש חיבור אינטרנט תקין.');
+                        }
+                      }
+                    },
+                  ),
+                  const SizedBox(height: AppTheme.spacing8),
+                  HopalListTile(
+                    title: const Text('העברת תיקים ללא קליטה (P2P)'),
+                    subtitle: const Text('ייצוא/ייבוא תיקים בין חובשים ב-Bluetooth או קוד מקומי'),
+                    leadingIcon: LucideIcons.radioTower,
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const P2pSyncScreen()),
+                      );
                     },
                   ),
                 ],
@@ -1174,6 +1227,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                 );
                               },
                             ),
+                            HopalListTile(
+                              title: const Text('ארכיון תעסוקות ולקחים'),
+                              subtitle: const Text('צפייה בדוחות סיכום, פניות ולקחים מתעסוקות קודמות'),
+                              leadingIcon: LucideIcons.archive,
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => const DeploymentArchiveScreen(),
+                                  ),
+                                );
+                              },
+                            ),
                           ],
                           HopalListTile(
                             title: const Text('החלפת פלוגה'),
@@ -1271,40 +1337,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             leadingIcon: _isNetworkOnline ? LucideIcons.wifi : LucideIcons.wifiOff,
                             onTap: () => _showSyncStatus(context),
-                          ),
-                          HopalListTile(
-                            title: const Text('סנכרון טיוטות מקומיות (אופליין)'),
-                            subtitle: const Text('שלח תיקים שנשמרו כשלא הייתה קליטה'),
-                            leadingIcon: LucideIcons.cloudLightning,
-                            onTap: () async {
-                              final hasDrafts = await DraftService.hasDrafts();
-                              if (!hasDrafts) {
-                                if (context.mounted) HopalFeedback.showSuccess(context, 'אין טיוטות שממתינות לסנכרון');
-                                return;
-                              }
-                              if (context.mounted) HopalFeedback.showSuccess(context, 'מסנכרן טיוטות מול השרת...');
-                              final count = await DraftService.syncDrafts();
-                              await _loadSyncSummary();
-                              if (context.mounted) {
-                                if (count > 0) {
-                                  HopalFeedback.showSuccess(context, '$count טיוטות סונכרנו בהצלחה!');
-                                  ref.read(medicalCasesProvider.notifier).refresh();
-                                } else {
-                                  HopalFeedback.showError(context, 'שגיאה בסנכרון. אנא ודא שיש חיבור אינטרנט תקין.');
-                                }
-                              }
-                            },
-                          ),
-                          HopalListTile(
-                            title: const Text('סנכרון שטח ללא קליטה (P2P Mesh)'),
-                            subtitle: const Text('העברת תיקים ישירות בין חובשים ב-Bluetooth/קוד ללא אינטרנט'),
-                            leadingIcon: LucideIcons.radioTower,
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(builder: (_) => const P2pSyncScreen()),
-                              );
-                            },
                           ),
                           HopalListTile(
                             title: const Text('הגדרות תצוגה'),
