@@ -19,6 +19,7 @@ import 'package:chopel_app/core/services/battalion_staff_service.dart';
 import 'package:chopel_app/core/services/csv_export_service.dart';
 import 'package:chopel_app/core/utils/doctor_consult_helper.dart';
 import 'package:chopel_app/core/utils/platoon_helper.dart';
+import 'package:chopel_app/core/utils/soldier_search_helper.dart';
 import 'package:chopel_app/features/dashboard/providers.dart';
 import 'package:chopel_app/features/dashboard/widgets/matab_queue_card.dart';
 import 'package:chopel_app/theme/components/hopal_feedback.dart';
@@ -75,16 +76,11 @@ class _MedicalCasesListScreenState extends ConsumerState<MedicalCasesListScreen>
           if (_searchQuery.isNotEmpty) {
             filteredCases = filteredCases.where((c) {
               final soldier = soldiers.firstWhere((s) => s.id == c.soldierId, orElse: () => Soldier(id: '', name: 'לא ידוע', platoon: ''));
-              final soldierName = soldier.name.toLowerCase();
-              final personalNumber = (soldier.personalNumber ?? '').toLowerCase();
-              final platoon = (soldier.platoon ?? '').toLowerCase();
-              final desc = (c.description ?? '').toLowerCase();
-              final cleanQuery = _searchQuery.replaceAll(RegExp(r'[\s-]'), '');
-              final cleanPn = personalNumber.replaceAll(RegExp(r'[\s-]'), '');
-              return soldierName.contains(_searchQuery) ||
-                  (cleanPn.isNotEmpty && cleanPn.contains(cleanQuery)) ||
-                  platoon.contains(_searchQuery) ||
-                  desc.contains(_searchQuery);
+              return SoldierSearchHelper.matchesSoldier(
+                soldier,
+                _searchQuery,
+                extraText: c.description,
+              );
             }).toList();
           }
 

@@ -10,6 +10,7 @@ import 'package:chopel_app/theme/components/hopal_text_field.dart';
 import 'package:chopel_app/theme/components/hopal_feedback.dart';
 import 'package:chopel_app/core/utils/app_error_helper.dart';
 import 'package:chopel_app/core/utils/platoon_helper.dart';
+import 'package:chopel_app/core/utils/soldier_search_helper.dart';
 import 'package:chopel_app/core/services/battalion_staff_service.dart';
 import 'package:chopel_app/core/services/csv_export_service.dart';
 import 'package:chopel_app/core/auth/auth_service.dart';
@@ -90,7 +91,21 @@ class _SoldiersManagementScreenState extends ConsumerState<SoldiersManagementScr
   }
 
   @override
+  void initState() {
+    super.initState();
+    _searchController.addListener(_onSearchControllerChanged);
+  }
+
+  void _onSearchControllerChanged() {
+    final text = _searchController.text;
+    if (text != _query && mounted) {
+      setState(() => _query = text);
+    }
+  }
+
+  @override
   void dispose() {
+    _searchController.removeListener(_onSearchControllerChanged);
     _searchController.dispose();
     super.dispose();
   }
@@ -472,23 +487,19 @@ class _SoldiersManagementScreenState extends ConsumerState<SoldiersManagementScr
               final hasAnyAllergies = all.any((s) => s.hasAllergies);
               final missingDetailsCount = all.where(_isSoldierMissingDetails).length;
 
-              final q = _query.trim().toLowerCase();
-              final cleanQ = q.replaceAll(RegExp(r'[\s-]'), '');
               final soldiers = all.where((s) {
-                final cleanPn = (s.personalNumber ?? '').replaceAll(RegExp(r'[\s-]'), '').toLowerCase();
-                final matchesQuery = q.isEmpty ||
-                    s.name.toLowerCase().contains(q) ||
-                    (cleanPn.isNotEmpty && cleanPn.contains(cleanQ)) ||
-                    (s.phoneNumber != null && s.phoneNumber!.contains(cleanQ)) ||
-                    (s.platoon != null && s.platoon!.toLowerCase().contains(q)) ||
-                    (s.allergies != null && s.allergies!.toLowerCase().contains(q));
-
+                final matchesQuery = SoldierSearchHelper.matchesSoldier(s, _query);
                 final matchesPlatoon = _selectedPlatoon == 'הכל' || PlatoonHelper.matches(s.platoon, _selectedPlatoon);
                 final matchesAllergy = !_onlyAllergies || s.hasAllergies;
                 final matchesMissing = !_onlyMissingDetails || _isSoldierMissingDetails(s);
                 return matchesQuery && matchesPlatoon && matchesAllergy && matchesMissing;
               }).toList();
               soldiers.sort((a, b) => a.name.compareTo(b.name));
+
+              final hasActiveFilters = _selectedPlatoon != 'הכל' || _onlyAllergies || _onlyMissingDetails;
+              final unfilteredQueryMatches = (soldiers.isEmpty && _query.trim().isNotEmpty && hasActiveFilters)
+                  ? all.where((s) => SoldierSearchHelper.matchesSoldier(s, _query)).length
+                  : 0;
 
               return Column(
                 children: [
@@ -622,9 +633,38 @@ class _SoldiersManagementScreenState extends ConsumerState<SoldiersManagementScr
                           ? _buildEmpty(isCompanyMedic)
                           : soldiers.isEmpty
                               ? Center(
-                                  child: Text(
-                                    'לא נמצאו חיילים תואמים לחיפוש',
-                                    style: TextStyle(color: AppTheme.textSecondary),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(AppTheme.spacing24),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          unfilteredQueryMatches > 0
+                                              ? 'לא נמצאו תוצאות בסינון הנוכחי, אך נמצאו $unfilteredQueryMatches התאמות בשאר הפלוגה'
+                                              : 'לא נמצאו חיילים תואמים לחיפוש',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(color: AppTheme.textSecondary),
+                                        ),
+                                        if (unfilteredQueryMatches > 0) ...[
+                                          const SizedBox(height: AppTheme.spacing12),
+                                          OutlinedButton.icon(
+                                            style: OutlinedButton.styleFrom(
+                                              foregroundColor: AppTheme.primaryGreen,
+                                              side: BorderSide(color: AppTheme.primaryGreen),
+                                            ),
+                                            icon: const Icon(LucideIcons.filterX, size: 16),
+                                            label: const Text('הצג מכל הפלוגה (נקה סינון)'),
+                                            onPressed: () {
+                                              setState(() {
+                                                _selectedPlatoon = 'הכל';
+                                                _onlyAllergies = false;
+                                                _onlyMissingDetails = false;
+                                              });
+                                            },
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   ),
                                 )
                               : ListView.separated(

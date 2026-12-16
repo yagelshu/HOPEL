@@ -3,6 +3,7 @@ import 'dart:ui' show Color;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:chopel_app/core/ai/medical_copilot_service.dart';
 import 'package:chopel_app/core/utils/doctor_consult_helper.dart';
+import 'package:chopel_app/core/utils/soldier_search_helper.dart';
 import 'package:chopel_app/core/utils/image_data_uri_helper.dart';
 import 'package:chopel_app/models/medical_case.dart';
 import 'package:chopel_app/models/soldier.dart';
@@ -111,7 +112,7 @@ void main() {
       expect(DoctorConsultHelper.formatPhoneForWhatsApp('+972 52 987 6543'), '972529876543');
     });
 
-    test('builds complete clinical message with PN, platoon, allergies and photo note', () {
+    test('builds concise doctor message with only name, PN, complaint and time', () {
       final soldier = Soldier(
         id: 's1',
         name: 'דני כהן',
@@ -123,8 +124,8 @@ void main() {
         id: 'c1',
         soldierId: 's1',
         status: 'REQUIRES_ATTENTION',
-        description: 'חום 38.7 ופריחה',
-        createdDate: '2026-11-08T10:00:00Z',
+        description: 'כאבי גרון\n📝 הערות: חשד לדלקת\n🩺 תועד ע"י: יגל (חופ"ל)',
+        createdDate: '2026-11-08T10:15:00',
         category: 'בדיקת רופא',
         severity: 'דחוף',
         imagePath: 'data:image/jpeg;base64,abc',
@@ -135,13 +136,29 @@ void main() {
         soldier: soldier,
       );
 
-      expect(msg, contains('דני כהן'));
-      expect(msg, contains('מ.א 8877665'));
-      expect(msg, contains('מחלקה 2'));
-      expect(msg, contains('🚨 *רגישות ידועה:* G6PD'));
-      expect(msg, contains('חום 38.7 ופריחה'));
-      expect(msg, contains('בטיפול / מעקב'));
-      expect(msg, contains('📷'));
+      expect(msg, contains('*שם:* דני כהן'));
+      expect(msg, contains('*מ.א:* 8877665'));
+      expect(msg, contains('*תלונה:* כאבי גרון'));
+      expect(msg, contains('חשד לדלקת'));
+      expect(msg, contains('*זמן:* 08/11/26 10:15'));
+      expect(msg, isNot(contains('קטגוריה')));
+      expect(msg, isNot(contains('סטטוס')));
+      expect(msg, isNot(contains('תועד ע"י')));
+      expect(msg, isNot(contains('אשמח להנחיות')));
+    });
+
+    test('SoldierSearchHelper matches reversed names, extra spaces, RTL marks, and partial tokens', () {
+      final reversed = Soldier(id: '1', name: 'פריזה אריאל', personalNumber: '8123456', platoon: '2');
+      final withRtlMarks = Soldier(id: '2', name: 'אריאל\u200F  פריזה', personalNumber: '8123457', platoon: '1');
+      final withComma = Soldier(id: '3', name: 'פריזה, אריאל', personalNumber: '8123458', platoon: '3');
+
+      expect(SoldierSearchHelper.matchesSoldier(reversed, 'אריאל פריזה'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(withRtlMarks, 'אריאל פריזה'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(withComma, 'אריאל פריזה'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(reversed, 'אריאל פ'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(reversed, '8123'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(reversed, 'מחלקה 2'), isTrue);
+      expect(SoldierSearchHelper.matchesSoldier(reversed, 'אריאל כהן'), isFalse);
     });
   });
 

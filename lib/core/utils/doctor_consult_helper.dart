@@ -9,7 +9,6 @@ import 'package:chopel_app/core/utils/image_data_uri_helper.dart';
 import 'package:chopel_app/models/medical_case.dart';
 import 'package:chopel_app/models/soldier.dart';
 import 'package:chopel_app/theme/app_theme.dart';
-import 'package:chopel_app/core/utils/platoon_helper.dart';
 import 'package:chopel_app/theme/components/hopal_bottom_sheet.dart';
 import 'package:chopel_app/theme/components/hopal_button.dart';
 import 'package:chopel_app/theme/components/hopal_feedback.dart';
@@ -29,6 +28,25 @@ class DoctorConsultHelper {
     return cleanPhone;
   }
 
+  static String _formatCaseTime(String? rawDate) {
+    final dt = DateTime.tryParse(rawDate ?? '')?.toLocal() ?? DateTime.now();
+    final d = dt.day.toString().padLeft(2, '0');
+    final m = dt.month.toString().padLeft(2, '0');
+    final y = (dt.year % 100).toString().padLeft(2, '0');
+    final hh = dt.hour.toString().padLeft(2, '0');
+    final mm = dt.minute.toString().padLeft(2, '0');
+    return '$d/$m/$y $hh:$mm';
+  }
+
+  static String _cleanComplaintText(String raw) {
+    final cleanedLines = raw
+        .split('\n')
+        .map((line) => line.trim())
+        .where((line) => line.isNotEmpty && !line.startsWith('🩺 תועד ע"י:'))
+        .toList();
+    return cleanedLines.isEmpty ? 'אין תיאור' : cleanedLines.join('\n');
+  }
+
   static String buildMedicalCaseMessage({
     required MedicalCase medicalCase,
     Soldier? soldier,
@@ -36,35 +54,20 @@ class DoctorConsultHelper {
     String? descriptionOverride,
     String? statusOverride,
   }) {
-    final name = soldier?.name ?? fallbackSoldierName ?? 'חייל לא ידוע';
-    final pnPart = (soldier?.personalNumber != null && soldier!.personalNumber!.isNotEmpty)
-        ? ' (מ.א ${soldier.personalNumber})'
-        : '';
-    final platoonPart = (soldier?.platoon != null && soldier!.platoon!.trim().isNotEmpty)
-        ? ' | ${PlatoonHelper.formatDisplay(soldier.platoon)}'
-        : '';
-    final soldierLabel = '$name$pnPart$platoonPart';
-
-    final category = medicalCase.category ?? 'שגרת מרפאה';
-    final severity = medicalCase.severity ?? 'שגרה';
-    final effectiveStatus = statusOverride ?? medicalCase.status;
-    final statusHeb = effectiveStatus == 'COMPLETED' ? 'הושלם' : 'בטיפול / מעקב';
-    final desc = (descriptionOverride ?? medicalCase.description ?? 'אין תיאור').trim();
+    final name = soldier?.name.trim().isNotEmpty == true
+        ? soldier!.name.trim()
+        : (fallbackSoldierName?.trim().isNotEmpty == true ? fallbackSoldierName!.trim() : 'חייל לא ידוע');
+    final pn = soldier?.personalNumber?.trim() ?? '';
+    final complaint = _cleanComplaintText(descriptionOverride ?? medicalCase.description ?? '');
+    final timeStr = _formatCaseTime(medicalCase.createdDate);
 
     final buffer = StringBuffer();
-    buffer.writeln('📋 *פנייה רפואית - חופ"ל*');
-    buffer.writeln('👤 *חייל:* $soldierLabel');
-    if (soldier != null && soldier.hasAllergies) {
-      buffer.writeln('🚨 *רגישות ידועה:* ${soldier.allergies}');
+    buffer.writeln('*שם:* $name');
+    if (pn.isNotEmpty) {
+      buffer.writeln('*מ.א:* $pn');
     }
-    buffer.writeln('🏷️ *קטגוריה:* $category | *דחיפות:* $severity');
-    buffer.writeln('🩺 *תלונה וסיכום:*');
-    buffer.writeln(desc.isEmpty ? 'אין תיאור' : desc);
-    buffer.writeln('📌 *סטטוס:* $statusHeb');
-    if (medicalCase.imagePath != null && medicalCase.imagePath!.isNotEmpty) {
-      buffer.writeln('📷 *מצורף צילום בתיק האפליקציה*');
-    }
-    buffer.writeln('\nאשמח להנחיות מט"ב / רופא.');
+    buffer.writeln('*תלונה:* $complaint');
+    buffer.write('*זמן:* $timeStr');
     return buffer.toString();
   }
 

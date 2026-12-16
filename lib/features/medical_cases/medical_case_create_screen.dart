@@ -17,6 +17,7 @@ import 'package:chopel_app/core/utils/platform_image.dart';
 import 'package:chopel_app/core/utils/image_data_uri_helper.dart';
 import 'package:chopel_app/core/utils/app_error_helper.dart';
 import 'package:chopel_app/core/utils/platoon_helper.dart';
+import 'package:chopel_app/core/utils/soldier_search_helper.dart';
 import 'package:chopel_app/core/auth/auth_service.dart';
 import 'package:chopel_app/features/medical_cases/providers.dart';
 import 'package:chopel_app/features/dashboard/providers.dart';
@@ -44,6 +45,7 @@ class MedicalCaseCreateScreen extends ConsumerStatefulWidget {
 class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScreen> {
   String? _selectedSoldierId;
   final _descController = TextEditingController();
+  final _notesController = TextEditingController();
   final _tempController = TextEditingController();
   final _hrController = TextEditingController();
   final _bpController = TextEditingController();
@@ -61,13 +63,26 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
   final ImagePicker _picker = ImagePicker();
 
   static const String _fullDraftKey = 'medical_case_full_draft_v1';
+  static const String _notesLinePrefix = '📝 הערות: ';
 
   @override
   void initState() {
     super.initState();
     if (widget.existingCase != null) {
       _selectedSoldierId = widget.existingCase!.soldierId;
-      _descController.text = widget.existingCase!.description ?? '';
+      final existingDesc = widget.existingCase!.description ?? '';
+      final lines = existingDesc.split('\n');
+      final descLines = <String>[];
+      final noteLines = <String>[];
+      for (final line in lines) {
+        if (line.startsWith(_notesLinePrefix)) {
+          noteLines.add(line.substring(_notesLinePrefix.length).trim());
+        } else {
+          descLines.add(line);
+        }
+      }
+      _descController.text = descLines.join('\n').trim();
+      _notesController.text = noteLines.join('\n').trim();
       _selectedOutcome = widget.existingCase!.status;
       _selectedCategory = widget.existingCase!.category ?? 'שגרת מרפאה';
       _selectedSeverity = widget.existingCase!.severity ?? 'שגרה';
@@ -81,6 +96,7 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
     }
 
     _descController.addListener(_saveDraft);
+    _notesController.addListener(_saveDraft);
   }
 
   Future<void> _loadDraft() async {
@@ -90,8 +106,9 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
       try {
         final map = jsonDecode(fullRaw) as Map<String, dynamic>;
         final savedDesc = map['description']?.toString() ?? '';
+        final savedNotes = map['notes']?.toString() ?? '';
         final savedSoldierId = map['soldier_id']?.toString();
-        if (savedDesc.trim().isNotEmpty || (savedSoldierId != null && savedSoldierId.isNotEmpty)) {
+        if (savedDesc.trim().isNotEmpty || savedNotes.trim().isNotEmpty || (savedSoldierId != null && savedSoldierId.isNotEmpty)) {
           if (!mounted) return;
           setState(() {
             if (widget.initialSoldierId == null && savedSoldierId != null && savedSoldierId.isNotEmpty) {
@@ -99,6 +116,9 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
             }
             if (savedDesc.isNotEmpty) {
               _descController.text = savedDesc;
+            }
+            if (savedNotes.isNotEmpty) {
+              _notesController.text = savedNotes;
             }
             _selectedOutcome = map['outcome']?.toString() ?? _selectedOutcome;
             _selectedCategory = map['category']?.toString() ?? _selectedCategory;
@@ -124,8 +144,9 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
     if (widget.existingCase == null) {
       final prefs = await SharedPreferences.getInstance();
       final text = _descController.text;
+      final notes = _notesController.text;
       await prefs.setString('medical_case_draft', text);
-      if (text.trim().isEmpty && _selectedSoldierId == null) {
+      if (text.trim().isEmpty && notes.trim().isEmpty && _selectedSoldierId == null) {
         await prefs.remove(_fullDraftKey);
       } else {
         await prefs.setString(
@@ -133,6 +154,7 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
           jsonEncode({
             'soldier_id': _selectedSoldierId,
             'description': text,
+            'notes': notes,
             'outcome': _selectedOutcome,
             'category': _selectedCategory,
             'severity': _selectedSeverity,
@@ -154,6 +176,7 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
           _selectedSoldierId = null;
         }
         _descController.clear();
+        _notesController.clear();
         _selectedOutcome = 'COMPLETED';
         _selectedCategory = 'שגרת מרפאה';
         _selectedSeverity = 'שגרה';
@@ -168,7 +191,9 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
   @override
   void dispose() {
     _descController.removeListener(_saveDraft);
+    _notesController.removeListener(_saveDraft);
     _descController.dispose();
+    _notesController.dispose();
     _tempController.dispose();
     _hrController.dispose();
     _bpController.dispose();
@@ -725,15 +750,8 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
 
         return StatefulBuilder(
           builder: (context, setModalState) {
-            final q = searchQuery.trim().toLowerCase();
-            final cleanQ = q.replaceAll(RegExp(r'[\s-]'), '');
             final filtered = soldiers.where((s) {
-              final cleanPn = (s.personalNumber ?? '').replaceAll(RegExp(r'[\s-]'), '').toLowerCase();
-              final matchesQuery = q.isEmpty ||
-                  s.name.toLowerCase().contains(q) ||
-                  (cleanPn.isNotEmpty && cleanPn.contains(cleanQ)) ||
-                  (s.phoneNumber != null && s.phoneNumber!.contains(cleanQ)) ||
-                  (s.platoon != null && s.platoon!.toLowerCase().contains(q));
+              final matchesQuery = SoldierSearchHelper.matchesSoldier(s, searchQuery);
               final matchesPlatoon = selectedPlatoon == 'הכל' || PlatoonHelper.matches(s.platoon, selectedPlatoon);
               return matchesQuery && matchesPlatoon;
             }).toList();
@@ -1075,14 +1093,20 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
       return;
     }
 
-    if (_descController.text.trim().isEmpty) {
-      HopalFeedback.showError(context, 'יש להזין תיאור / אבחנה רפואית');
+    final mainDesc = _descController.text.trim();
+    final notesText = _notesController.text.trim();
+    if (mainDesc.isEmpty && notesText.isEmpty) {
+      HopalFeedback.showError(context, 'יש להזין תלונה או הערות');
       return;
     }
 
     setState(() => _isSaving = true);
 
-    String finalDescription = _descController.text.trim();
+    String finalDescription = mainDesc;
+    if (notesText.isNotEmpty) {
+      final notesFormatted = '$_notesLinePrefix$notesText';
+      finalDescription = finalDescription.isEmpty ? notesFormatted : '$finalDescription\n$notesFormatted';
+    }
     final vitalsLine = _formatVitalsSummary();
     if (vitalsLine.isNotEmpty && !finalDescription.contains(vitalsLine)) {
       finalDescription = '$finalDescription\n$vitalsLine';
@@ -1496,8 +1520,16 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
                     const SizedBox(height: AppTheme.spacing12),
                     HopalTextField(
                       controller: _descController,
-                      hint: 'תיאור מילולי חופשי (אופציונלי)...',
+                      hint: 'תלונה עיקרית / אבחנה (לדוגמה: כאבי גרון)...',
                       icon: LucideIcons.fileText,
+                      maxLines: 2,
+                    ),
+                    const SizedBox(height: AppTheme.spacing12),
+                    HopalTextField(
+                      controller: _notesController,
+                      hint: 'הערות / חשד קליני (לדוגמה: חשד לדלקת, המשך מעקב)...',
+                      icon: LucideIcons.stickyNote,
+                      maxLines: 3,
                     ),
                     const SizedBox(height: AppTheme.spacing16),
                     Row(
