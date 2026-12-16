@@ -973,6 +973,8 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
             final warnings = List<String>.from(snapshot.data?['allergyWarnings'] as List? ?? const []);
             final redFlags = List<String>.from(snapshot.data?['redFlags'] as List? ?? const []);
             final medications = List<String>.from(snapshot.data?['medications'] as List? ?? const []);
+            final followUpQuestions = List<String>.from(snapshot.data?['followUpQuestions'] as List? ?? const []);
+            final isAiSource = snapshot.data?['source'] == 'ai';
 
             return Padding(
               padding: EdgeInsets.only(
@@ -986,12 +988,39 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
                   children: [
                     Row(
                       children: [
-                        Icon(LucideIcons.stethoscope, color: AppTheme.primaryGreen),
+                        Icon(
+                          isAiSource ? LucideIcons.sparkles : LucideIcons.stethoscope,
+                          color: isAiSource ? AppTheme.infoBlue : AppTheme.primaryGreen,
+                        ),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            'עזר החלטה קליני והצלבת רגישויות',
-                            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'עזר החלטה קליני והצלבת רגישויות',
+                                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: AppTheme.textPrimary),
+                              ),
+                              if (snapshot.hasData)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 3),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                    decoration: BoxDecoration(
+                                      color: (isAiSource ? AppTheme.infoBlue : AppTheme.primaryGreen).withValues(alpha: 0.14),
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: Text(
+                                      isAiSource ? '✨ ניתוח AI (Gemini) + בקרת רגישויות' : '⚡ מנוע שטח מקומי (מהיר ואופליין)',
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                        color: isAiSource ? AppTheme.infoBlue : AppTheme.primaryGreen,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                         IconButton(icon: const Icon(LucideIcons.x), onPressed: () => Navigator.pop(context)),
@@ -999,7 +1028,19 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
                     ),
                     const SizedBox(height: AppTheme.spacing16),
                     if (snapshot.connectionState == ConnectionState.waiting)
-                      const Center(child: Padding(padding: EdgeInsets.all(32.0), child: CircularProgressIndicator()))
+                      const Center(
+                        child: Padding(
+                          padding: EdgeInsets.all(32.0),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CircularProgressIndicator(),
+                              SizedBox(height: 12),
+                              Text('מנתח תלונה, הערות ומדדים...'),
+                            ],
+                          ),
+                        ),
+                      )
                     else if (snapshot.hasError)
                       Text('שגיאה בניתוח התלונה: ${snapshot.error}', style: TextStyle(color: AppTheme.warningAmber))
                     else if (snapshot.hasData) ...[
@@ -1047,6 +1088,12 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
                       Text('המלצת טיפול:', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.textSecondary)),
                       Text(snapshot.data!['treatment'].toString(), style: TextStyle(color: AppTheme.textPrimary, height: 1.4)),
                       const SizedBox(height: AppTheme.spacing16),
+                      if (followUpQuestions.isNotEmpty) ...[
+                        Text('שאלות מומלצות לתשאול החייל:', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+                        const SizedBox(height: 4),
+                        ...followUpQuestions.map((q) => Text('• $q', style: TextStyle(color: AppTheme.textPrimary, height: 1.35))),
+                        const SizedBox(height: AppTheme.spacing16),
+                      ],
                       if (redFlags.isNotEmpty) ...[
                         Text('דגלים אדומים (סכנה):', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.warningAmber)),
                         const SizedBox(height: 4),

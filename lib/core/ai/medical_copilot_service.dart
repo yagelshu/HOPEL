@@ -1,9 +1,14 @@
 import 'dart:async';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
-/// Comprehensive IDF field-medic clinical decision helper and allergy cross-checker.
-/// Analyzes both structured complaints, free-text notes (including Hebrew spelling variants,
-/// duration/night-waking cues), and vital signs — working in 0ms even offline.
+/// Hybrid IDF field-medic clinical decision helper and allergy cross-checker.
+/// 1. When online & deployed, calls the secure Supabase Edge Function (`clinical-copilot` -> Gemini AI)
+///    with strictly anonymous clinical text (zero soldier PII) and enforces deterministic allergy blocks on top.
+/// 2. When offline, slow (>6.5s), or unconfigured, falls back seamlessly to the comprehensive local engine in 0ms.
 class MedicalCopilotService {
+  static const String edgeFunctionName = 'clinical-copilot';
+  static const Duration cloudTimeout = Duration(milliseconds: 6500);
+
   static final RegExp _prolongedDaysRegex = RegExp(
     r'(\b[4-9]\s*ימים|\b[1-9]\d+\s*ימים|שבוע|שבועיים|ממושך|מתמשך|כמה ימים|מספר ימים)',
   );
@@ -17,6 +22,7 @@ class MedicalCopilotService {
     int? heartRate,
     String? bloodPressure,
     int? spo2,
+    bool useCloudAi = true,
   }) async {
     final combinedText = [complaint.trim(), (notes ?? '').trim()]
         .where((s) => s.isNotEmpty)
@@ -33,11 +39,121 @@ class MedicalCopilotService {
         'treatment': 'נא להזין תלונה, הערות חופשיות או מדדים לקבלת הנחיות טיפול.',
         'redFlags': <String>[],
         'medications': <String>[],
+        'followUpQuestions': <String>[],
+        'source': 'local',
         'allergyWarnings': trimmedAllergies.isNotEmpty
             ? <String>['רגישות רשומה בתיק החייל: $trimmedAllergies']
             : <String>[],
       };
     }
+
+    if (useCloudAi) {
+      final aiResult = await _tryCloudAiAnalysis(
+        complaint: complaint.trim(),
+        notes: (notes ?? '').trim(),
+        allergies: trimmedAllergies,
+        temperature: temperature,
+        heartRate: heartRate,
+        bloodPressure: bloodPressure?.trim(),
+        spo2: spo2,
+      );
+      if (aiResult != null) {
+        return aiResult;
+      }
+    }
+
+    return _analyzeLocally(
+      combinedText: combinedText,
+      trimmedAllergies: trimmedAllergies,
+      temperature: temperature,
+      heartRate: heartRate,
+      bloodPressure: bloodPressure,
+      spo2: spo2,
+    );
+  }
+
+  Future<Map<String, dynamic>?> _tryCloudAiAnalysis({
+    required String complaint,
+    required String notes,
+    required String allergies,
+    double? temperature,
+    int? heartRate,
+    String? bloodPressure,
+    int? spo2,
+  }) async {
+    try {
+      final client = Supabase.instance.client;
+      final vitals = <String, dynamic>{
+        if (temperature != null) 'temperature': temperature,
+        if (heartRate != null) 'heartRate': heartRate,
+        if (bloodPressure != null && bloodPressure.isNotEmpty) 'bloodPressure': bloodPressure,
+        if (spo2 != null) 'spo2': spo2,
+      };
+
+      final response = await client.functions
+          .invoke(
+            edgeFunctionName,
+            body: {
+              'complaint': complaint,
+              'notes': notes,
+              'allergies': allergies,
+              'vitals': vitals,
+            },
+          )
+          .timeout(cloudTimeout);
+
+      if (response.status != 200 || response.data is! Map) {
+        return null;
+      }
+
+      final data = Map<String, dynamic>.from(response.data as Map);
+      final diagnosis = data['diagnosis']?.toString().trim() ?? '';
+      final treatment = data['treatment']?.toString().trim() ?? '';
+      if (diagnosis.isEmpty || treatment.isEmpty) {
+        return null;
+      }
+
+      final aiMeds = (data['medications'] as List? ?? const [])
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      final aiRedFlags = (data['redFlags'] as List? ?? const [])
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      final aiFollowUps = (data['followUpQuestions'] as List? ?? const [])
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+
+      // Always enforce deterministic hard allergy safety gate on top of AI output
+      final allergyCheck = checkAllergyConflicts(
+        allergies: allergies,
+        recommendedMedications: aiMeds,
+      );
+
+      return {
+        'diagnosis': diagnosis,
+        'treatment': treatment,
+        'redFlags': aiRedFlags,
+        'medications': allergyCheck.safeMedications,
+        'allergyWarnings': allergyCheck.warnings,
+        'followUpQuestions': aiFollowUps,
+        'source': 'ai',
+      };
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Map<String, dynamic> _analyzeLocally({
+    required String combinedText,
+    required String trimmedAllergies,
+    double? temperature,
+    int? heartRate,
+    String? bloodPressure,
+    int? spo2,
+  }) {
 
     final lower = combinedText.toLowerCase();
     final List<String> diagnoses = [];
@@ -360,6 +476,8 @@ class MedicalCopilotService {
       'redFlags': redFlags.toSet().toList(),
       'medications': allergyCheck.safeMedications,
       'allergyWarnings': allergyCheck.warnings,
+      'followUpQuestions': <String>[],
+      'source': 'local',
     };
   }
 
