@@ -160,6 +160,27 @@ void main() {
       expect(SoldierSearchHelper.matchesSoldier(reversed, 'מחלקה 2'), isTrue);
       expect(SoldierSearchHelper.matchesSoldier(reversed, 'אריאל כהן'), isFalse);
     });
+
+    test('MedicalCopilotService analyzes free-text notes (cough, phlegm, 5 days, night waking) and vitals', () async {
+      final result = await MedicalCopilotService().analyzeSymptoms(
+        '',
+        notes: 'שיעול במשך 5 ימים, מעיר אותו בלילה, יש לחה',
+        allergies: 'G6PD',
+        temperature: 38.4,
+        spo2: 94,
+      );
+
+      final diagnosis = result['diagnosis'].toString();
+      final treatment = result['treatment'].toString();
+      final redFlags = List<String>.from(result['redFlags'] as List);
+
+      expect(diagnosis, contains('שיעול לח ממושך'));
+      expect(treatment, contains('סטורציה'));
+      expect(treatment, contains('תסמינים ממושכים'));
+      expect(treatment, contains('התעוררות בלילה'));
+      expect(redFlags.any((f) => f.contains('סטורציה נמוכה')), isTrue);
+      expect(redFlags.any((f) => f.contains('38.4')), isTrue);
+    });
   });
 
   group('AppTheme contrast verification across Dark & Light modes', () {

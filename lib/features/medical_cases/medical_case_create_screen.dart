@@ -260,6 +260,7 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
     'שפשפות',
     'חום/צינון',
     'כאבי גרון',
+    'שיעול / ליחה',
     'כאבי בטן/שלשולים',
     'כאב ראש',
     'כאבי גב/ברכיים',
@@ -274,6 +275,10 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
     {
       'title': 'כאב גרון / צינון',
       'text': 'מתלונן על כאב גרון וגודש באף. בבדיקה: ללא קושי בבליעת רוק או פתיחת פה, ללא קוצר נשימה. הונחה לשתייה מרובה ומנוחה.',
+    },
+    {
+      'title': 'שיעול / ליחה',
+      'text': 'מתלונן על שיעול עם/ללא ליחה. בבדיקה: ללא קוצר נשימה במנוחה, ללא כאב בחזה בנשימה עמוקה, ללא ליחה דמית. נמדדו חום וסטורציה.',
     },
     {
       'title': 'גסטרו / שלשולים',
@@ -930,8 +935,14 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
 
   Future<void> _runCopilot() async {
     final complaint = _descController.text.trim();
-    if (complaint.isEmpty) {
-      HopalFeedback.showError(context, 'נא להזין או לבחור תלונות תחילה');
+    final notes = _notesController.text.trim();
+    final temp = double.tryParse(_tempController.text.trim());
+    final hr = int.tryParse(_hrController.text.trim());
+    final bp = _bpController.text.trim();
+    final spo2 = int.tryParse(_spo2Controller.text.trim());
+
+    if (complaint.isEmpty && notes.isEmpty && temp == null && hr == null && bp.isEmpty && spo2 == null) {
+      HopalFeedback.showError(context, 'נא להזין תלונה, הערות או מדדים תחילה');
       return;
     }
 
@@ -951,7 +962,12 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
         return FutureBuilder<Map<String, dynamic>>(
           future: MedicalCopilotService().analyzeSymptoms(
             complaint,
+            notes: notes,
             allergies: soldierAllergies,
+            temperature: temp,
+            heartRate: hr,
+            bloodPressure: bp.isNotEmpty ? bp : null,
+            spo2: spo2,
           ),
           builder: (context, snapshot) {
             final warnings = List<String>.from(snapshot.data?['allergyWarnings'] as List? ?? const []);
@@ -1610,7 +1626,7 @@ class _MedicalCaseCreateScreenState extends ConsumerState<MedicalCaseCreateScree
                             style: TextStyle(color: AppTheme.textPrimary, fontSize: 13),
                             onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
-                              labelText: 'סטורציה %',
+                              labelText: 'SpO2 %',
                               hintText: '98',
                               isDense: true,
                               filled: true,
